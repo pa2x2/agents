@@ -1,0 +1,25 @@
+rules/code-rules.md
+  s_43d9656ccb9e11::t_6cf37bf818e35a 27,29
+rules/writing-tests.md
+  s_43d9656ccb9e11::t_77edf09ccce0fb 15
+skills/create-agent-workspace/SKILL.md
+  s_43d9656ccb9e11::t_678f7d356a7574 23,33,57
+skills/dependency-upgrades/SKILL.md
+  s_43d9656ccb9e11::t_a6fa84aa884538 25,52,60,135,141,156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cc2d50570d118498937089c57d15995d094c4efa",
+  "prompts": {},
+  "sessions": {
+    "s_43d9656ccb9e11": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c6fc7f31-576e-4518-9f43-557fa7da0a7f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Kiryl Kvit <kiryl.kvit@gmail.com>"
+    }
+  }
+}
