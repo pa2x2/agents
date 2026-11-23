@@ -20,7 +20,7 @@ The user doesn't know this workspace's shorthand. In chat:
 ## Create
 
 1. Root: `git rev-parse --show-toplevel`, or the current directory outside Git.
-2. Create `<root>/.agents-workspaces/<feature>/`: a kebab-case slug of the request. Never overwrite; use the next numeric sibling (`reader-refactor-2`).
+2. Create `<root>/.agents-workspaces/<feature>/`: a kebab-case slug of the request. Never overwrite; use the next numeric sibling (`search-refactor-2`).
 3. Ensure `$(git rev-parse --git-common-dir)/info/exclude` contains `/.agents-workspaces/`. Don't edit tracked files such as `.gitignore`.
 4. Copy and fill [assets/templates](assets/templates). If the conversation already covered the task, record that first: requirements, findings, and each decision as accepted by the user, recommended by you, or open.
 5. Ensure the memory pointer.
@@ -30,7 +30,7 @@ The user doesn't know this workspace's shorthand. In chat:
 Keep every claim traceable to the user, the code or a dated note; mark unverified interpretations as assumptions.
 
 - `README.md`: request, scope, non-goals, **Current state** (the live design in a few bullets, not decision IDs), links to every doc.
-- `AGENTS.md`: rules for this task only; link repo instructions rather than copy them. Suggest moving any repo-wide convention you find ("migrations are generated with `dotnet ef`") to the repo's CLAUDE.md or memory.
+- `AGENTS.md`: rules for this task only; link repo instructions rather than copy them. Suggest moving any repo-wide convention you find ("migrations are generated, never written by hand") to the repo's CLAUDE.md or memory.
 - `ARCHITECTURE.md`: current and target ownership, data flow and seams, from evidence.
 - `DECISIONS.md`: accepted, recommended and open items with stable IDs; never promote a recommendation silently. Move superseded ones, marked with their replacement, to `## Superseded` at the bottom (or `DECISIONS-ARCHIVE.md` once long).
 - `PLAN.md`: units and steps with status, commit hash and notes.
@@ -54,7 +54,7 @@ Read README → AGENTS → PLAN → the tail of NOTES → the relevant DECISIONS
 
 Keep the workspace current without being asked:
 
-- When a decision is accepted or supersedes another, update in the same step every artifact that states the old position: ARCHITECTURE, PLAN, README's Current state, decks, and the Jira ticket if the workspace tracks one. Log the sync in NOTES.
+- When a decision is accepted or supersedes another, update in the same step every artifact that states the old position: ARCHITECTURE, PLAN, README's Current state, decks, and the tracker issue if the workspace tracks one. Log the sync in NOTES.
 - When you commit implementation work, set the PLAN row's status and commit hash in the same step.
 
 ## Other workspaces

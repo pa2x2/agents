@@ -12,7 +12,7 @@ Write a test only when all three hold:
 2. The bug is likely. Either it has happened before, or the logic is subtle enough that a reasonable edit would break it. "What if someone deletes this line" doesn't count.
 3. Nothing else catches it. No existing test, type, lint rule or analyzer already covers it.
 
-Name the bug before you write the test. "Checks that workflow listing works" is not a bug. "A tenant's workflow list includes another tenant's workflows" is. If you can only describe what the code does, not how it would go wrong, don't write the test.
+Name the bug before you write the test. "Checks that invoice listing works" is not a bug. "A tenant's invoice list includes another tenant's invoices" is. If you can only describe what the code does, not how it would go wrong, don't write the test.
 
 ## How to write one
 

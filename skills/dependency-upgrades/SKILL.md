@@ -22,7 +22,7 @@ Versions hide in more places than the main manifest:
 - Toolchain pins: Gradle wrapper, `packageManager` field, `.nvmrc`, `.tool-versions`, `rust-toolchain.toml`, `requires-python`, `go` directive.
 - Platform levels: compileSdk, targetSdk, minSdk, NDK, iOS deployment target, framework SDK (Expo SDK, Flutter SDK).
 - Dependencies pinned to a git commit (JitPack, git URLs, forks) and prebuilt binaries checked into the repo, along with the scripts that build them.
-- Shared version knobs. A version that another script also reads (an NDK version that an AAR build script uses) can't be bumped on its own.
+- Shared version knobs. A version that another script also reads (a native toolchain version that a build script also reads) can't be bumped on its own.
 - Every package manifest in the tree, not only the root one.
 - CI configuration: actions pinned by tag or commit SHA, runner, emulator and other types of images, and tool versions set in workflows.
 - Container base images, pinned by tag or digest.
@@ -49,7 +49,7 @@ For BOMs and platform bundles, find out what a bump actually moves. A BOM bump t
 
 For each candidate, read the release notes for every version between current and target, not only the target. Then search the codebase for each changed API, behavior, default, keep rule or config option.
 
-This is what makes the report worth reading. "May contain breaking changes" tells the user nothing. This does: "`Slider` now handles `onValueChange` itself instead of passing it to `SliderState`. `presentation-core/.../Slider.kt:37-50` creates a `SliderState` and also passes `onValueChange`, which is exactly the pattern that changed. Dragging could jump or stop updating."
+This is what makes the report worth reading. "May contain breaking changes" tells the user nothing. This does: "`Slider` now handles `onValueChange` itself instead of passing it to `SliderState`. `ui/settings/VolumeSlider.kt:37-50` creates a `SliderState` and also passes `onValueChange`, which is exactly the pattern that changed. Dragging could jump or stop updating."
 
 Give `file:line` references for every match. Mark guesses as guesses. If you couldn't read a changelog (rate limit, no changelog, native code), say so and rate the risk higher.
 
@@ -57,7 +57,7 @@ Give `file:line` references for every match. Mark guesses as guesses. If you cou
 
 For each upgrade, say what this project gets from it: fixes for bugs in code paths it uses, security fixes, performance, a feature it needs, or unblocking another upgrade. "Nothing" is a valid answer. A new Firebase BoM that changes none of the artifacts the project uses has no gain.
 
-An upgrade with no gain and a real cost (new warnings you can't fix, a migration, a native rebuild) goes under "held back", with the condition that would change that ("revisit with the next ONNX Runtime rebuild").
+An upgrade with no gain and a real cost (new warnings you can't fix, a migration, a native rebuild) goes under "held back", with the condition that would change that ("revisit with the next native library rebuild").
 
 ### 5. Rate the risk
 
@@ -132,13 +132,13 @@ Work through the groups the user authorized, in order. Keep each group's changes
 ### Apply
 
 - Use exactly the versions in the plan or the user's message. If something newer exists, mention it. Don't quietly go further.
-- Prefer the ecosystem's own tool (`./gradlew wrapper`, `npx expo install --fix`, `cargo update -p`). Then read the whole diff. Generators reset custom settings; the Gradle wrapper task, for example, dropped a deliberate `retries=3`. Restore such settings in a way that survives the next regeneration.
+- Prefer the ecosystem's own tool (`./gradlew wrapper`, `npx expo install --fix`, `cargo update -p`). Then read the whole diff. Generators reset custom settings; regenerating the Gradle wrapper, for example, drops a custom `retries=3`. Restore such settings in a way that survives the next regeneration.
 - Update every checksum that pins the old version, such as verification metadata, lockfile integrity hashes and SHA-256 lines in scripts. Take each new value from the publisher's checksum or signature where one exists, and hash the download yourself to confirm it.
 - Inspect the resolved dependency graph afterwards. Every target version should resolve as intended, nothing else should have moved unexpectedly, and nothing the code imports directly should have disappeared from the graph.
 
 ### Fix what breaks
 
-- Fix the cause. Don't suppress warnings, disable lint rules, add baseline entries, add catch-all branches or pin around a problem to get a green build. If a stricter lint rule or a new compiler check flags something real, improve the code. The user has said explicitly: no cheap fixes.
+- Fix the cause. Don't suppress warnings, disable lint rules, add baseline entries, add catch-all branches or pin around a problem to get a green build. If a stricter lint rule or a new compiler check flags something real, improve the code.
 - If the code used something it only got transitively, declare it explicitly. If that thing is deprecated, say so; replacing it is separate work.
 - If the proper fix is a large redesign unrelated to the upgrade, stop and ask. Offer the choices: do it now, a narrow interim fix, or defer the upgrade.
 - If an upgrade turns out to give nothing and costs something (an upstream deprecation warning on every build that you can't fix locally), revert it and report it as deferred, with what would change that.
@@ -153,7 +153,7 @@ Run every level the group's plan calls for, and extend the plan when the changes
 4. **Production-equivalent build.** Minified, optimized, tree-shaken or AOT. Many upgrade regressions only exist there.
 5. **Runtime, in place.** Install as an update over existing data, not a fresh install, and confirm the new build is the one running (new process, new version). This is where migrations, cached state and stored formats break.
 6. **Affected features, end to end.** Exercise each affected feature through complete state transitions, not "the screen opens". Enable a setting, let it persist, cold-restart, re-enter the flow, complete it, then restore the setting. Repeat cycles where timing matters. Include what lives outside the compile graph: plugins or extensions loaded at runtime, background and scheduled jobs, widgets, deep links. Watch the logs for crashes and linkage errors during all of it.
-7. **Release runtime.** Install the production-like build and repeat the critical paths. In one past upgrade this step alone found a class that the minifier removed but a runtime-loaded extension still needed.
+7. **Release runtime.** Install the production-like build and repeat the critical paths. This is where a class shows up that the minifier removed but a runtime-loaded plugin still needs.
 
 When a check can't run (no device with the right OS version, no test account), say which risk stays unverified instead of implying coverage.
 
