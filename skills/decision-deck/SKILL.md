@@ -5,103 +5,77 @@ description: Work out the decisions the user has to make (proposed changes, revi
 
 ## 1. Work out the decisions
 
-Start from whatever the user gave you. It may be proposals or options already discussed in the conversation, or only a goal, area or open question, such as "find UX issues in the app", "propose how to split this module" or "which storage should we use for sessions?". In that case, investigate it yourself: read the relevant code, find the problems or the possible answers, and decide what you would recommend. Don't post the list in chat first; the deck is where you present it.
+Start from what the user gave you: proposals already discussed, or only a goal or question such as "find UX issues in the app" or "which storage should we use?". For a goal or question, investigate: read the code, find the problems or the possible answers, and decide what you recommend. Present them in the deck, not in chat first.
 
-In the project's `.agents-workspaces/`, read only `deck-kit/` and the workspace you create for this deck. Other workspaces, their documents and their decks included, belong to other tasks: ask the user before opening anything in them.
+In the project's `.agents-workspaces/`, read only `deck-kit/` and this deck's workspace. Ask before opening other workspaces.
 
-Each slide is one decision: a proposed change, a finding to act on, or a question. Title it with the outcome the user gets, or the question being decided, not the mechanism behind it. Shape the slide's content to the decision: what is wrong or why a decision is needed, verified against the code; what you recommend; and the question, with the controls that let the user decide it. Pick controls the way the answers combine. Radios when exactly one answer applies, checkboxes when each option is worth taking or leaving, a text or number field for a name or a threshold, a select or slider for a long or continuous range. Give the recommended answer first and make it the proposed one.
-
-Word every proposal as a change to make, so Keep means "do it" and Drop means "don't". An item that says what won't happen turns Drop into a double negative. Implementation details belong in the plan, not the deck.
-
-Before building the deck, check that the proposals fit together and fit the app as it is. Every option you offer, not only the recommended one, must be possible: check that the libraries, APIs and platform it relies on support it, and leave out the options that aren't. A slide that depends on an earlier slide's choice says which option it assumes. The recommended answers, the small fixes and the later slides must work together. New UI goes on screens and menus that exist, or the slide proposes the new screen and shows how the user gets to it.
-
-Each change you propose gets its own slide, or a row in a slide of small fixes (each row gets its own decision). Leave out what you looked at and found nothing to change: no slide or row lists things checked and kept as they are. If the scope is so large that one deck would be tiring to go through, build several complete decks, one per area. Order the slides so each decision comes before the ones that depend on it.
+- One slide per decision: a change to make, a finding to act on, or a question. Small fixes can share a slide as rows, each with its own decision.
+- Title a slide with the outcome the user gets, or with the question when it offers alternatives. Word proposals as changes to make, so Keep means "do it" and Drop means "don't".
+- Show what is wrong or why a decision is needed (checked against the code), what you recommend, and controls to decide it: radios when one answer applies, checkboxes when options combine, a field for a name or number, a select or slider for a long range. Put the recommended answer first and make it the proposed one.
+- Offer only options that can be built: check that the libraries, APIs and platform each one needs support it. The recommended answers must work together and with the app as it is. New UI goes on screens that exist, or the slide shows how the user reaches the new one.
+- Order slides so each decision comes before the ones that depend on it. Leave out what you checked and would keep as it is, and leave implementation details to the plan. If one deck would be tiring, build one per area.
 
 ## 2. Build the deck
 
-### Files
-1. Create a workspace for the decisions with the `create-agent-workspace` skill and put the deck in its `deck/` directory. If that skill isn't available, or the deck is a throwaway, use `mktemp -d /tmp/<slug>-deck-XXXX`. Never write the deck into the project tree.
-2. Copy [assets/deck.html](assets/deck.html) there as `index.html`. It is the deck's engine and its own look; don't edit it. Copy [assets/visuals.css](assets/visuals.css), [assets/visuals.js](assets/visuals.js) and [assets/content.js](assets/content.js) next to it, and replace the examples in them with your own.
-3. If the project has a deck kit, `.agents-workspaces/deck-kit/`, start from it: copy its `visuals.css`, `visuals.js` and assets, and read its `KIT.md`. It names the project files and the commit the kit was taken from. If those files changed since then for screens this deck draws (`git log <commit>..HEAD -- <files>`), update the kit's styles and helpers from them first.
+1. Create a workspace with the `create-agent-workspace` skill and put the deck in its `deck/` directory. Without that skill, or for a throwaway deck, use `mktemp -d /tmp/<slug>-deck-XXXX`. Never write the deck into the project tree.
+2. Copy [assets/deck.html](assets/deck.html) there as `index.html` and don't edit it: it is the deck's engine. Copy [assets/visuals.css](assets/visuals.css), [assets/visuals.js](assets/visuals.js) and [assets/content.js](assets/content.js) next to it and replace their examples.
+3. If `.agents-workspaces/deck-kit/` exists, start from its `visuals.css`, `visuals.js` and assets, and read its `KIT.md`. If the project files it names changed since its commit for screens this deck draws (`git log <commit>..HEAD -- <files>`), update the kit from them first.
 
 ### content.js
-- `DECK`: `title`, a new `storageKey` per deck (so answers from another deck don't load), and optionally `kinds`, a badge and hue (0–360) per slide `kind`.
-- `SLIDES`: an array of `{ id, title, kind?, body, decision? }`, shown in array order.
-  - `body` is any HTML string: a layout, visuals, controls, and scripts. `shot()` and `hl()` are available to build visuals.
-  - `decision: false` leaves out the Keep / Change / Drop bar. Use it for an open question, or for a slide whose decisions are all `data-decision` rows.
-  - `id` starts with a letter and uses only letters, digits, `-` and `_`. It is unique in the deck and is not `summary`.
+
+- `DECK`: `title`, a new `storageKey` per deck, and optionally `kinds`, a badge `label` and `hue` (0–360) per slide `kind`.
+- `SLIDES`: `{ id, title, kind?, body, decision? }` in order. `body` is HTML: layout, visuals, controls and scripts. `decision: false` removes the Keep / Change / Drop bar, for an open question or a slide of rows. An `id` starts with a letter, uses letters, digits, `-` and `_`, is unique in the deck and isn't `summary`.
 
 ### Answers
-The deck reads these attributes from the body. Nothing else is needed for an answer to be saved and exported.
 
-- **A question**: `data-answer="key"` on each control that answers it. The key is unique within its slide. Put `data-label="the question"` on the first control of the group.
-  - Radios with the same key are one question; only one option is chosen. Mark the proposed option with `checked` and put it first.
-  - Checkboxes with the same key are a set. Check the proposed ones.
-  - `select`, `input` (`text`, `number`, `range`, and the rest) and `textarea` are values. Set the proposed value in the markup.
-- **A custom widget**, such as a slider or drag-to-rank: put `<input type="hidden" data-answer="key" data-label="...">` in the body. The widget sets its `value` and dispatches a bubbling `input` event. Scripts in a body run after the saved answers are back, so they can read them. A script finds its own slide with `document.currentScript.closest(".dk-slide")`.
-- **Option text**: `data-option="Label"` on a radio, checkbox or select option sets the text the export shows. Without it, the export uses the wrapping label's text (or a select option's own text), then the value.
-- **Per-element decisions**: `data-decision="id" data-label="..."` on any element gives it Keep / Change / Drop and a note box. Use it for small fixes or rows in a list. Ids are unique in the deck.
-- **Notes**: a slide with a bar has a note box. A `textarea` with `data-answer` is a note that the export lists as an answer.
-- **Showing parts**: `data-when="key=value"` on an element shows it only while the slide's answer for `key` is `value`. For a set, it shows while that box is checked. `shot()`'s last argument does the same for a whole visual.
-- A slide set to Change with an empty note leaves its note box highlighted, to ask for the change.
+- Put `data-answer="key"` on each control of a question and `data-label="the question"` on the first. A key is unique within its slide. Radios with one key are a single choice, checkboxes a set, and `select` (also `multiple`), `input` and `textarea` are values. Mark the proposed answer in the markup with `checked`, `selected` or `value`.
+- `data-option="Label"` sets an option's text in the export. Without it, the export uses the label's text (without a `dk-option` hint) or the option's text.
+- A custom widget, such as drag-to-rank, sets an `<input type="hidden" data-answer="key" data-label="...">` and dispatches a bubbling `input` event. Body scripts run after the saved answers are back; `document.currentScript.closest(".dk-slide")` finds the slide.
+- `data-decision="id" data-label="..."` gives any element its own bar and note, for rows. Answers inside it belong to it. Its id is unique in the deck.
+- `data-when="key=value&key2=value2"` shows an element only while the answers match (for a set: while that box is checked). `slideId.key` reads another slide's answer, for a slide that depends on an earlier one. Hidden answers are left out of the export. `shot()`'s last argument does the same for a whole visual.
 
 ### Layout and helpers
-- `<div class="dk-split"><div class="dk-text">…</div><div class="dk-stage"><div class="dk-shots">…</div></div></div>` puts text on the left and visuals on the right. This is the default for a proposal, but it isn't required. Visuals inside `.dk-shots` are scaled to fit `.dk-stage`, up to 140%. Don't cap a visual with `overflow: hidden`: the deck can't see what the cap hides.
-- Other classes for body markup: `dk-q` (question label), `dk-option` (an option row, with `<span>` text and an `<i>` hint), `dk-hint`, `dk-pick` (a pill button; the deck styles `aria-pressed="true"`), `dk-item` (a card). The `dk-` prefix belongs to the deck, so the visuals don't use it.
-- `shot(kind, caption, html, when)`: `kind` is `"now"` for the current state or `"new"` for the proposal. Skip "now" when there is no current state to compare against. `when` is an answer object such as `{ layout: "grid" }`.
-- `hl(tag, html, cls, style)`: a dashed outline and a short tag around a changed part of a proposed visual, such as "new" or "renamed". Use `inline` for a label inside a row or a cell. Use `abs` for an overlay: put its position in `style` and give the inner element `position: static`. The tag sits above the outline's top-right corner, so leave room above it, or an ancestor with `overflow: hidden` clips it.
+
+- `<div class="dk-split"><div class="dk-text">…</div><div class="dk-stage"><div class="dk-shots">…</div></div></div>` puts text on the left and visuals on the right, scaled to fit up to 140%. It's the default for a proposal, not a requirement. Don't cap a visual with `overflow: hidden`: the fit can't see what it hides.
+- Classes for body markup: `dk-q` (question), `dk-option` (an option row: `<span>` text, `<i>` hint), `dk-hint`, `dk-pick` (a pill; `aria-pressed="true"` marks it on) and `dk-item` (a card). The `dk-` prefix is the deck's, so visuals don't use it.
+- `shot(kind, caption, html, when)`: `"now"` for the current state (skip it when there is none), `"new"` for the proposal. `when` is an answer object such as `{ layout: "grid" }`.
+- `hl(tag, html, cls, style)`: a dashed outline and a short tag, such as "new", around a changed part. `inline` is for a label in a row or a cell. `abs` is for an overlay: its position goes in `style`, and the inner element gets `position: static`. The tag sits above the outline's top-right corner, so leave room or an ancestor with `overflow: hidden` clips it.
 
 ### Visuals
-- A mockup of an existing UI looks like that UI: its colours, fonts and components from the project's styles, its real labels and copy, and its own assets (icon fonts, SVGs, images) copied next to `index.html` rather than redrawn. An icon font needs each glyph's code point, usually from the glyph map (JSON) shipped with the font.
-- Draw the app's default theme. Show the other theme only when the change looks different in it. Use realistic sample content.
-- You may use real screenshots of the current state for "now" shots, at the mockups' scale: a screenshot's CSS width is its pixel width divided by the screen density (on Android, `adb shell wm density` ÷ 160). Capture only states you can reach without changing the user's data: don't send messages, save settings, or create, edit or delete anything to get there. Draw those states instead.
-- Fonts: the browser may not have the platform font the app uses, such as Roboto or SF Pro, and falls back silently. Copy the font file next to `index.html` (from the project, its dependencies, or a device: `adb pull /system/fonts/Roboto-Regular.ttf`) and load it with `@font-face`. End every font stack with a generic family.
-- Diagrams, code and tables are plain HTML and CSS. Break long code lines, or let them wrap with `white-space: pre-wrap`.
-- Keep a slide to about three visuals side by side. More makes them too small to read. Show several states of one screen as a grid inside one visual, or split the slide.
-- `visuals.css` holds the app's look for mockups. The deck is dark only. Give each mockup its own background and text colour, so it doesn't inherit the deck's light text. Diagrams, code and tables may match the deck with `--page-card`, `--page-text` and `--page-muted`.
-- `visuals.js` holds helpers for parts the mockups repeat, such as a phone frame, an app bar or a list row, so each slide's markup stays short and consistent.
+
+- A mockup of the app looks like the app: its colours, fonts and components, its real labels, and its own assets (icon fonts, with code points from the font's glyph map; SVGs; images) copied next to `index.html`. Use realistic content. Draw the default theme, and another only where the change looks different in it.
+- "Now" shots can be real screenshots at the mockups' scale: CSS width is pixel width ÷ screen density (on Android, `adb shell wm density` ÷ 160). Capture only states you can reach without changing the user's data.
+- The browser may lack the app's platform font and fall back silently. Copy the font file next to `index.html` (from the project, its dependencies, or a device: `adb pull /system/fonts/Roboto-Regular.ttf`), load it with `@font-face`, and end every font stack with a generic family.
+- Diagrams, code and tables are HTML and CSS; wrap long code lines. Keep to about three visuals side by side: show several states as a grid in one visual, or split the slide.
+- `visuals.css` holds the app's look and `visuals.js` helpers for repeated parts, such as a phone frame or a list row. The deck is dark, so give each mockup its own background and text colour. Diagrams may use `--page-card`, `--page-text` and `--page-muted`.
 
 ## 3. Check it renders
 
-1. Pick a free port (check with `ss -ltn`) and run `python3 -m http.server <port> --bind 127.0.0.1` in the background from the deck directory.
-2. Run [scripts/render.mjs](scripts/render.mjs): `node <this skill's directory>/scripts/render.mjs <deck URL> <out dir>`. It needs Node 22+ and a Chromium-family browser (set `DECK_BROWSER` if it isn't found). It screenshots every slide in its proposed state, then each option of every radio group, each value of every select, and each box of every checkbox set, with the other answers reset to their proposed state. Text, number and range fields are only shown as proposed. For each shot it prints the scale the visuals were fitted to, and it lists visuals that clip their content with `overflow: hidden`. Under a red "Deck error" bar, a script error or a file that failed to load is named with its file and line. Read the screenshots and fix what looks wrong: misaligned or cramped visuals, truncated text, clipped highlight tags, and overlays stretched full width or misplaced. Visuals scaled below about 70% are too crowded. Run it again after each round of fixes.
-   To test specific answers, pass a steps JSON as the third argument: `[{ "name", "hash", "eval" }]`. `hash` is the slide number, and `eval` is JavaScript whose result is printed. `__dkPick(i, "key", j)` clicks the j-th option (or sets a select to it), and `__dkReset(i)` puts slide `i` (from 0) back to its proposed answers. `document.getElementById("exportText").value` holds the export on the last slide.
-3. Use the script even when you have a browser preview; preview screenshots are too blurry to show small text. Only if the script can't run, check in the preview: step through each slide with `location.hash = "#N"`, change each answer once, and wait for `document.fonts.ready` before judging fonts and icons.
-4. Open the deck in the user's browser preview, if you have one, at the size it opens. Don't resize the preview or change its viewport. The deck fits its visuals to the window by itself, and resizing has made previews stop responding.
-5. Test the controls once: arrow keys move slides, a decision colours its dot, and the summary lists the answers. Then clear your test answers with `localStorage.removeItem(DECK.storageKey)` in the preview, and load the page again. Don't call `location.reload()` in a scripted evaluate.
+1. Pick a free port (`ss -ltn`) and run `python3 -m http.server <port> --bind 127.0.0.1` in the background from the deck directory.
+2. Run `node <this skill's directory>/scripts/render.mjs <deck URL> <out dir>`. It needs Node 22+ and a Chromium-family browser (`DECK_BROWSER` if it isn't found). It screenshots every slide as proposed, then each option of every radio group, select and checkbox set, and prints each shot's scale, visuals that clip with `overflow: hidden`, and script or loading errors. Read the screenshots and fix misaligned, cramped, truncated or clipped visuals; below about 70% scale is too crowded. Run it again after each round of fixes. To test specific answers, pass steps as a third argument, as described at the top of the script.
+3. Use the script even with a browser preview, which is too blurry for small text. Only if the script can't run, step through the slides in the preview with `location.hash = "#N"`, change each answer once, and wait for `document.fonts.ready`.
+4. Open the deck in the user's preview, if you have one, without resizing it. Click through once: arrows move slides, a decision colours its dot, the summary lists the answers. Then run `localStorage.removeItem(DECK.storageKey)` and load the page again, but not with `location.reload()` in a scripted evaluate.
 
-If you couldn't render the page at all, say so when you hand it over.
+If you couldn't render the deck, say so when you hand it over.
 
 ## 4. Hand it over
 
-Give the user the URL and open it in their preview if you can. Keep the message short, about five lines. The deck is where the proposals are, and its last slide lists every slide, so don't list, summarise or tabulate the slides in chat, or suggest an order to go through them. Say:
+Give the URL and open it in the user's preview if you can. Keep the message to about five lines and don't list or summarise the slides. Say:
 
 - How many slides there are.
-- Anything the user needs to know before reviewing that the slides don't make clear, such as mockups being drawn rather than captured, made-up sample data, or a bug you reproduced while investigating. If there's nothing, skip this.
-- In one line: ← and → move between slides; a slide with a bar is decided with Keep / Change / Drop; each slide is answered with its own controls and notes; the last slide exports the answers as text to paste back.
-- Where the deck lives, that nothing in the project has changed yet, and that the local server is still running. If you couldn't open it in their preview, say so.
+- Anything to know before reviewing that the slides don't show, such as drawn mockups, made-up data, or a bug you reproduced. Skip it if there's nothing.
+- In one line: ← and → move slides, Keep / Change / Drop decides a slide, its controls and notes answer it, and the last slide exports the answers to paste back.
+- Where the deck lives, that nothing in the project has changed, and that the server is still running.
 
-Keep the server running while the user reviews. Stop it when they're done, or when you finish the follow-up work.
-
-While the user reviews:
-
-- Fill in the workspace's documents: the request, what you found, and where the deck is.
-- If the deck drew the app's UI and lives in a workspace, save the project's look for the next deck. Copy `visuals.css`, `visuals.js` and the assets they use (fonts, icon fonts and glyph maps, icons) to `.agents-workspaces/deck-kit/`, creating it or updating what you changed. Keep only what draws the app, not this deck's mockups or screenshots. Write or update its `KIT.md`: what each helper draws, the project files and commit the look was taken from, where the fonts and icons came from, and how you captured screenshots of the app, if you did.
+Keep the server running until the user is done. While they review, fill in the workspace documents: the request, what you found, and where the deck is. If the deck drew the app, save its look to `.agents-workspaces/deck-kit/` for the next deck: `visuals.css`, `visuals.js` and the assets they use, only what draws the app. Its `KIT.md` says what each helper draws, the project files and commit the look came from, where fonts and icons came from, and how you took screenshots.
 
 ## 5. Act on the decisions
 
-The export is plain text, one block per slide in order:
+The export has one block per slide: `N. Title: KEEP | CHANGE | DROP | UNDECIDED` (the title alone for a slide without a bar), its answers as `label: value`, a `Note:`, and each row as `- label: DECISION` with its own answers and note. An answer that differs from the proposal ends with `(proposed: …)`. Keep, Change and slides without a bar list every answer, Undecided only the changed ones, and Drop none. A final `Anything else:` block is the user's feedback on the deck as a whole.
 
-- A header `N. Title: KEEP | CHANGE | DROP | UNDECIDED`. A slide without a bar has the title only.
-- Each answer as `label: value`. A set lists each checked option on its own line, or `(none)` when nothing is checked. A blank value is `(empty)`.
-- Keep, Change and slides without a bar list every answer, untouched ones at their proposed values. Drop and Undecided list only the answers the user changed.
-- A `Note:` line for a slide's note. Each `data-decision` element is listed as `- label: DECISION`, with its note.
-
-Read each decision like this:
-
-- **KEEP**: the user accepts the slide as shown, with the answers given.
-- **CHANGE**: the user accepts it with the changes in the note. If the note is missing or leaves anything unclear, ask about that slide.
-- **DROP**: rejected. Don't implement it and don't propose it again. A note may say what to do instead; treat that as the decision, and ask if it's unclear.
+- **KEEP**: accepted as shown, with the answers given.
+- **CHANGE**: accepted with the changes in the note. Ask if the note is missing or unclear.
+- **DROP**: rejected. Don't implement it or propose it again. A note may say what to do instead; that is the decision.
 - **UNDECIDED**: still open. Ask about it.
 
-When notes ask to see something again or for other options ("try again", "show it with more rows"), or the user asks for another pass, answer with the deck, not with options in chat. Add the new slides or answers to the same deck, keeping existing slide and answer ids unchanged so earlier answers stay. Or build a follow-up deck next to it: copy `index.html` to `round2.html`, point its `content.js` script at `round2.js`, and put only the reopened and new slides in that file, with a new `storageKey`. It reuses `visuals.css`, `visuals.js` and the assets. Check it renders and hand it over as above.
+When notes or `Anything else` ask for another look or other options, answer with a deck, not with options in chat. Add to the same deck, keeping existing ids so earlier answers stay, or build a follow-up next to it: copy `index.html` to `round2.html`, point it at `round2.js` with only the reopened and new slides and a new `storageKey`, and reuse `visuals.css`, `visuals.js` and the assets. Check it renders and hand it over as above.

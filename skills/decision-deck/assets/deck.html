@@ -119,7 +119,11 @@ body.dk-nohl .hl { outline: none; } body.dk-nohl .hl::after { display: none; }
 .dk-toc button .dk-kind { margin-left: auto; }
 .dk-toc button .dk-state { font-size: 12px; font-weight: 700; width: 92px; text-align: right; text-transform: uppercase; }
 .dk-state.dk-keep { color: var(--keep); } .dk-state.dk-change { color: var(--change); } .dk-state.dk-drop { color: var(--drop); } .dk-state.dk-undecided { color: var(--page-muted); font-weight: 500; }
-.dk-summary textarea { width: 100%; height: 34vh; font-family: ui-monospace, monospace; font-size: 13px; border-radius: 14px; padding: 14px;
+.dk-warn { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 16px; max-width: 820px; }
+.dk-warn button { font: inherit; font-size: 14px; text-align: left; padding: 0; border: none; background: none; color: var(--change); cursor: pointer; }
+.dk-warn button:hover { text-decoration: underline; }
+.dk-summary textarea.dk-note { display: block; width: 100%; max-width: 820px; min-height: 72px; }
+.dk-summary #exportText { width: 100%; height: 34vh; font-family: ui-monospace, monospace; font-size: 13px; border-radius: 14px; padding: 14px;
   background: var(--page-card); color: var(--page-text); border: 1px solid color-mix(in srgb, var(--page-muted) 30%, transparent); margin-top: 18px; }
 .dk-summary .dk-row { display: flex; gap: 12px; align-items: center; margin-top: 12px; }
 .dk-summary .dk-row span { color: var(--page-muted); font-size: 13px; }
@@ -193,7 +197,7 @@ const KEY = DECK.storageKey;
 const state = JSON.parse(localStorage.getItem(KEY) || "{}");
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
 const attr = (s) => String(s ?? "").replace(/[&"<>]/g, (c) => ({ "&": "&amp;", '"': "&quot;", "<": "&lt;", ">": "&gt;" }[c]));
-const kindBadge = (k) => `<span class="dk-kind" style="--h:${DECK.kinds[k]?.hue ?? 220}">${DECK.kinds[k]?.label ?? k}</span>`;
+const kindBadge = (k) => `<span class="dk-kind" style="--h:${DECK.kinds?.[k]?.hue ?? 220}">${DECK.kinds?.[k]?.label ?? k}</span>`;
 
 // Ids name the decisions and the saved answers, so each must be unique in the deck.
 const ids = new Set(["summary"]);
@@ -216,7 +220,10 @@ let html = SLIDES.map((s, i) => `<section class="dk-slide" data-key="${s.id}">
 </section>`).join("");
 html += `<section class="dk-slide dk-page dk-summary" data-key="summary"><h1>Your decisions</h1>
   <div class="dk-toc" id="toc"></div>
-  <p class="dk-lead">Copy this and paste it back into the chat. Anything left undecided is listed as UNDECIDED. On undecided and dropped slides, only the answers you changed are listed.</p>
+  <div class="dk-warn" id="warnings"></div>
+  <div class="dk-q">Anything else?</div>
+  <textarea class="dk-note" data-id="summary" data-f="note" placeholder="About the deck as a whole: a gap, an option it missed, what to look at next"></textarea>
+  <p class="dk-lead">Copy this and paste it back into the chat. An answer you changed shows what was proposed. Undecided slides list only the answers you changed, dropped ones none.</p>
   <textarea id="exportText" readonly></textarea>
   <div class="dk-row"><button class="dk-btn" id="copyBtn">Copy</button><span id="copied"></span></div></section>`;
 document.getElementById("deck").innerHTML = html;
@@ -224,50 +231,94 @@ document.getElementById("deck").innerHTML = html;
 const els = [...document.querySelectorAll(".dk-slide")];
 const slideEl = (id) => document.querySelector(`.dk-slide[data-key="${id}"]`);
 const pages = [...SLIDES, { id: "summary", title: "Your decisions", decision: false }];
+// Titles are HTML; the export and the warnings use their text.
+const titleOf = (i) => els[i].querySelector(".dk-head h2").textContent.trim();
 document.title = DECK.title;
 document.getElementById("deckTitle").textContent = DECK.title;
 
-// Each data-decision element gets the Keep / Change / Drop bar and a note, so one slide can hold many decisions.
-const decisionIds = SLIDES.filter((s) => s.decision !== false).map((s) => s.id);
-for (const s of SLIDES) for (const el of slideEl(s.id).querySelectorAll("[data-decision]")) {
-  decisionIds.push(claim(el.dataset.decision));
-  el.insertAdjacentHTML("beforeend", `<div class="dk-decision">${decisionSeg(el.dataset.decision)}${noteBox(el.dataset.decision)}</div>`);
-}
+// Every Keep / Change / Drop bar: a slide's own, and one on each data-decision element, so one slide can hold
+// many decisions. label is null for a slide's own bar.
+const decisions = [];
+SLIDES.forEach((s, i) => {
+  if (s.decision !== false) decisions.push({ id: s.id, slide: i, label: null });
+  for (const el of slideEl(s.id).querySelectorAll("[data-decision]")) {
+    decisions.push({ id: claim(el.dataset.decision), slide: i, label: el.dataset.label ?? el.dataset.decision });
+    el.insertAdjacentHTML("beforeend", `<div class="dk-decision">${decisionSeg(el.dataset.decision)}${noteBox(el.dataset.decision)}</div>`);
+  }
+});
 // Radios that share a key form one question; the browser only unchecks the others when they share a name.
 for (const s of SLIDES) for (const r of slideEl(s.id).querySelectorAll('input[type="radio"][data-answer]')) r.name ||= `${s.id}--${r.dataset.answer}`;
 
 // ---------- answers ----------
-// An answer is the value of a question: the elements that share a data-answer key. Radios give the checked
-// value, checkboxes a list of checked values, anything else the field's value.
+// An answer is the value of a question: the controls on a slide that share a data-answer key. Radios and
+// selects give the chosen value, checkboxes and multiple selects a list of them, anything else the field's text.
 const groupOf = (root, key) => [...root.querySelectorAll("[data-answer]")].filter((el) => el.dataset.answer === key);
 const keysOf = (root) => [...new Set([...root.querySelectorAll("[data-answer]")].map((el) => el.dataset.answer))];
+const isMulti = (group) => group[0].type === "checkbox" || group[0].multiple === true;
+// The values a choice can take, or null for a free value such as text.
+function optionsOf(group) {
+  const el = group[0];
+  if (el.tagName === "SELECT") return [...el.options].map((o) => o.value);
+  if (el.type === "radio" || el.type === "checkbox") return group.map((x) => x.value);
+  return null;
+}
 function valueOf(group) {
-  const type = group[0].type;
-  if (type === "radio") return group.find((el) => el.checked)?.value ?? null;
-  if (type === "checkbox") return group.filter((el) => el.checked).map((el) => el.value);
-  return group[0].value;
+  const el = group[0];
+  if (el.tagName === "SELECT") return el.multiple ? [...el.selectedOptions].map((o) => o.value) : el.value;
+  if (el.type === "radio") return group.find((x) => x.checked)?.value ?? null;
+  if (el.type === "checkbox") return group.filter((x) => x.checked).map((x) => x.value);
+  return el.value;
 }
 function applyValue(group, value) {
-  const type = group[0].type;
-  if (type === "radio") group.forEach((el) => (el.checked = el.value === value));
-  else if (type === "checkbox") group.forEach((el) => (el.checked = value.includes(el.value)));
-  else group.forEach((el) => (el.value = value));
-}
-// The export's text for an answer: the option's label for choices, the field's text for values.
-const optionLabel = (el) => el.dataset.option ?? el.closest("label")?.textContent.trim() ?? el.value;
-function shownValue(group) {
   const el = group[0];
-  if (el.type === "checkbox") return group.filter((x) => x.checked).map(optionLabel);
-  if (el.type === "radio") { const on = group.find((x) => x.checked); return on ? optionLabel(on) : "(none)"; }
-  if (el.tagName === "SELECT") { const o = el.selectedOptions[0]; return o ? (o.dataset.option ?? o.text) : "(empty)"; }
-  return el.value.trim() === "" ? "(empty)" : el.value;
+  const on = (v) => (isMulti(group) ? value.includes(v) : v === value);
+  if (el.tagName === "SELECT") for (const o of el.options) o.selected = on(o.value);
+  else if (el.type === "radio" || el.type === "checkbox") group.forEach((x) => (x.checked = on(x.value)));
+  else group.forEach((x) => (x.value = value));
 }
-// data-when="key=value&key2=value2" shows an element only while the slide's answers match.
+// A saved answer can outlive its control: a later round may rename an option or turn radios into boxes.
+// Such an answer is ignored, so the control keeps its proposed value instead of showing nothing.
+function fits(group, value) {
+  const options = optionsOf(group);
+  if (!options) return typeof value === "string";
+  return isMulti(group) ? Array.isArray(value) && value.every((v) => options.includes(v)) : options.includes(value);
+}
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// An answer belongs to the data-decision element around it, or to its slide (null).
+const ownerOf = (group) => group[0].closest("[data-decision]")?.dataset.decision ?? null;
+// A control that data-when hides doesn't apply to the chosen options.
+const hidden = (group) => group.every((el) => el.closest(".dk-off"));
+
+// The export's text for an option: data-option, else its text. A .dk-option row's <i> is a hint, not the option.
+function optionText(el) {
+  if (el.dataset.option !== undefined) return el.dataset.option;
+  if (el.tagName === "OPTION") return el.text;
+  const label = el.closest("label")?.cloneNode(true);
+  if (!label) return el.value;
+  if (label.matches(".dk-option")) label.querySelectorAll("i").forEach((i) => i.remove());
+  return label.textContent.trim() || el.value;
+}
+// The export's text for a value: a list for a set, else one string.
+function shown(group, value) {
+  const options = optionsOf(group);
+  if (!options) return value.trim() === "" ? "(empty)" : value;
+  const items = group[0].tagName === "SELECT" ? [...group[0].options] : group;
+  const text = (v) => optionText(items.find((x) => x.value === v));
+  if (isMulti(group)) return value.map(text);
+  return options.includes(value) ? text(value) : "(none)";
+}
+
+// data-when="key=value&key2=value2" shows an element only while the answers match. key is an answer on the
+// element's own slide, or slideId.key for one on another slide. For a set, it matches while that box is checked.
 function showWhen(root) {
   for (const el of root.querySelectorAll("[data-when]")) {
     const on = el.dataset.when.split("&").every((pair) => {
       const i = pair.indexOf("=");
-      const group = i > 0 ? groupOf(root, pair.slice(0, i)) : [];
+      if (i <= 0) return false;
+      const name = pair.slice(0, i);
+      const dot = name.indexOf(".");
+      const scope = dot < 0 ? root : slideEl(name.slice(0, dot));
+      const group = scope ? groupOf(scope, name.slice(dot + 1)) : [];
       if (!group.length) return false;
       const value = valueOf(group);
       return Array.isArray(value) ? value.includes(pair.slice(i + 1)) : value === pair.slice(i + 1);
@@ -276,18 +327,27 @@ function showWhen(root) {
     el.classList.toggle("dk-off", !on);
   }
 }
+const showAll = () => pages.forEach((p) => showWhen(slideEl(p.id)));
 
 const decisionOf = (id) => state[id]?.decision ?? "undecided";
+// The note box asks for what a decision leaves unsaid: the change for Change, the reason for Drop. An empty
+// note under Change is also outlined, since the change can't be made without it.
+const ASK = { change: "Say what to change", drop: "Why, or what to do instead" };
 function markWant(id) {
   const box = document.querySelector(`textarea.dk-note[data-id="${id}"]`);
   box.dataset.placeholder ??= box.placeholder;
-  const want = decisionOf(id) === "change" && !state[id]?.note?.trim();
-  box.classList.toggle("dk-want", want);
-  box.placeholder = want ? "Say what to change" : box.dataset.placeholder;
+  box.classList.toggle("dk-want", decisionOf(id) === "change" && !state[id]?.note?.trim());
+  box.placeholder = ASK[decisionOf(id)] ?? box.dataset.placeholder;
 }
 
+// What each answer was proposed as, read from the markup before the saved answers are restored.
+const proposed = Object.fromEntries(SLIDES.map((s) => {
+  const root = slideEl(s.id);
+  return [s.id, Object.fromEntries(keysOf(root).map((key) => [key, valueOf(groupOf(root, key))]))];
+}));
+
 // Restore what the user saved. Then the scripts in the bodies run, so they see the saved answers.
-for (const id of decisionIds) {
+for (const id of [...decisions.map((d) => d.id), "summary"]) {
   const saved = state[id] ?? {};
   if (saved.decision) document.getElementById(`${id}-${saved.decision}`).checked = true;
   document.querySelector(`textarea.dk-note[data-id="${id}"]`).value = saved.note ?? "";
@@ -297,7 +357,7 @@ for (const s of SLIDES) {
   const root = slideEl(s.id);
   for (const [key, value] of Object.entries(state[s.id]?.answers ?? {})) {
     const group = groupOf(root, key);
-    if (group.length) applyValue(group, value);
+    if (group.length && fits(group, value)) applyValue(group, value);
   }
 }
 // Scripts inserted as HTML don't run, so each one is swapped for a live copy.
@@ -306,7 +366,7 @@ for (const s of SLIDES) for (const old of slideEl(s.id).querySelectorAll(".dk-bo
   live.textContent = old.textContent;
   old.replaceWith(live);
 }
-for (const s of pages) showWhen(slideEl(s.id));
+showAll();
 
 // Answers, decisions and notes are saved as they change. A radio or box that was just clicked blurs, so the
 // arrow keys go on moving slides instead of changing it.
@@ -320,7 +380,7 @@ function onChange(e) {
     saved.answers ??= {};
     saved.answers[t.dataset.answer] = valueOf(groupOf(root, t.dataset.answer));
     save();
-    showWhen(root);
+    showAll();
     fit();
   } else if (t.dataset.f === "decision") {
     (state[t.dataset.id] ??= {}).decision = t.value;
@@ -332,6 +392,7 @@ function onChange(e) {
     save();
     markWant(t.dataset.id);
   }
+  renderSummary();
   if (t.type === "radio" || t.type === "checkbox") t.blur();
 }
 // Clicking the selected decision again clears it. A click on an already checked radio fires no change event.
@@ -343,39 +404,67 @@ document.addEventListener("click", (e) => {
   save();
   markWant(t.dataset.id);
   renderNav();
+  renderSummary();
   t.blur();
 });
 
 // ---------- export ----------
 function exportText() {
   const lines = [`${DECK.title}: decisions`, ""];
-  const note = (id) => state[id]?.note?.trim();
   const indent = (text, pad) => text.replace(/\n/g, `\n${pad}`);
+  const list = (v) => (Array.isArray(v) ? (v.length ? v.join(", ") : "none") : v);
+  const note = (id, pad) => {
+    const text = state[id]?.note?.trim();
+    if (text) lines.push(`${pad}Note: ${indent(text, `${pad}      `)}`);
+  };
+  // The answers that belong to owner. Keep and Change list all of them, Undecided only the ones the user
+  // changed, Drop none. Answers with no bar of their own (on a slide without one) are the decision, so they
+  // are always listed. A changed answer shows the proposed one after it.
+  const answers = (root, owner, decided, pad) => {
+    const d = decided ? decisionOf(owner ?? root.dataset.key) : null;
+    if (d === "drop") return;
+    for (const key of keysOf(root)) {
+      const group = groupOf(root, key);
+      if (ownerOf(group) !== owner || hidden(group)) continue;
+      const value = valueOf(group);
+      const was = proposed[root.dataset.key][key];
+      if (d === "undecided" && same(value, was)) continue;
+      const label = (group[0].dataset.label ?? key).replace(/[?:]$/, "");
+      const now = shown(group, value);
+      const mark = same(value, was) ? "" : ` (proposed: ${list(shown(group, was))})`;
+      if (Array.isArray(now)) lines.push(`${pad}${label}:${mark}`, ...(now.length ? now.map((v) => `${pad}  - ${v}`) : [`${pad}  (none)`]));
+      else lines.push(`${pad}${label}: ${indent(now, `${pad}  `)}${mark}`);
+    }
+  };
   SLIDES.forEach((s, i) => {
     const root = slideEl(s.id);
-    const d = decisionOf(s.id);
     const decides = s.decision !== false;
-    lines.push(`${i + 1}. ${s.title}${decides ? `: ${d.toUpperCase()}` : ""}`);
-    // Keep, Change and slides without a bar list every answer, with the proposed ones: on a slide without a
-    // bar the answers are the decision, so accepting the proposed one must still export it. Undecided and
-    // dropped slides list only the answers the user changed.
-    const all = !decides || d === "keep" || d === "change";
-    for (const key of keysOf(root)) {
-      if (!all && state[s.id]?.answers?.[key] === undefined) continue;
-      const group = groupOf(root, key);
-      const label = (group[0].dataset.label ?? key).replace(/[?:]$/, "");
-      const shown = shownValue(group);
-      if (Array.isArray(shown)) lines.push(`   ${label}:`, ...(shown.length ? shown.map((v) => `     - ${v}`) : ["     (none)"]));
-      else lines.push(`   ${label}: ${indent(shown, "         ")}`);
-    }
-    if (note(s.id)) lines.push(`   Note: ${indent(note(s.id), "         ")}`);
+    lines.push(`${i + 1}. ${titleOf(i)}${decides ? `: ${decisionOf(s.id).toUpperCase()}` : ""}`);
+    answers(root, null, decides, "   ");
+    note(s.id, "   ");
     for (const el of root.querySelectorAll("[data-decision]")) {
       const id = el.dataset.decision;
       lines.push(`   - ${el.dataset.label ?? id}: ${decisionOf(id).toUpperCase()}`);
-      if (note(id)) lines.push(`     Note: ${indent(note(id), "           ")}`);
+      answers(root, id, true, "     ");
+      note(id, "     ");
     }
   });
+  const other = state.summary?.note?.trim();
+  if (other) lines.push("", "Anything else:", `   ${indent(other, "   ")}`);
   return lines.join("\n");
+}
+
+// Bars set to Change or Drop with no note, each a link to its slide.
+function renderWarnings() {
+  document.getElementById("warnings").innerHTML = decisions
+    .filter((d) => ["change", "drop"].includes(decisionOf(d.id)) && !state[d.id]?.note?.trim())
+    .map((d) => `<button data-toc="${d.slide + 1}">Slide ${d.slide + 1} · ${attr(d.label ?? titleOf(d.slide))}: ${decisionOf(d.id) === "change"
+      ? "Change has no note. Say what to change." : "Drop has no note. Say why, or what to do instead."}</button>`).join("");
+}
+function renderSummary() {
+  if (pages[current].id !== "summary") return;
+  document.getElementById("exportText").value = exportText();
+  renderWarnings();
 }
 
 // ---------- navigation ----------
@@ -426,21 +515,23 @@ function go(i) {
   document.getElementById("counter").textContent = `${current + 1} / ${els.length}`;
   document.getElementById("prevBtn").disabled = current === 0;
   document.getElementById("nextBtn").disabled = current === els.length - 1;
-  if (pages[current].id === "summary") { document.getElementById("exportText").value = exportText(); document.getElementById("copied").textContent = ""; }
+  document.getElementById("copied").textContent = "";
+  renderSummary();
   renderNav();
   fit();
 }
 
-// The contents list uses data-toc, so [data-go="N"] matches exactly one element: the dot.
+// The contents list and the warnings use data-toc, so [data-go="N"] matches exactly one element: the dot.
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-go], [data-toc]");
   if (b) go(+(b.dataset.go ?? b.dataset.toc) - 1);
 });
 window.addEventListener("hashchange", () => go(fromHash()));
 document.addEventListener("keydown", (e) => {
-  // Keys that edit a field (text, number, range, select, a textarea) stay with it. A radio or box has blurred after a click.
+  // Keys that edit a field (text, number, range, select, a textarea, editable content) stay with it. A radio or
+  // box has blurred after a click.
   const t = e.target;
-  const editing = t instanceof Element && t.matches("textarea, select, input") && !["radio", "checkbox"].includes(t.type);
+  const editing = t instanceof Element && (t.isContentEditable || (t.matches("textarea, select, input") && !["radio", "checkbox"].includes(t.type)));
   if (editing || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.key === "ArrowRight" || e.key === "PageDown") { go(current + 1); e.preventDefault(); }
   else if (e.key === "ArrowLeft" || e.key === "PageUp") { go(current - 1); e.preventDefault(); }

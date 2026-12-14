@@ -114,12 +114,19 @@ await evaluate("document.fonts.ready.then(() => true)");
 const described = await evaluate(`(() => {
   const roots = () => [...document.querySelectorAll(".dk-slide[data-key]")];
   const groupOf = (root, key) => [...root.querySelectorAll("[data-answer]")].filter((el) => el.dataset.answer === key);
-  const proposed = new Map([...document.querySelectorAll("[data-answer]")].map((el) => [el, el.type === "radio" || el.type === "checkbox" ? el.checked : el.value]));
+  const stateOf = (el) => el.tagName === "SELECT" ? [...el.options].map((o) => o.selected)
+    : el.type === "radio" || el.type === "checkbox" ? el.checked : el.value;
+  const proposed = new Map([...document.querySelectorAll("[data-answer]")].map((el) => [el, stateOf(el)]));
   window.__dkReset = (i) => {
     for (const el of roots()[i].querySelectorAll("[data-answer]")) {
       const p = proposed.get(el);
       if (el.type === "radio") { if (p && !el.checked) el.click(); }
       else if (el.type === "checkbox") { if (el.checked !== p) el.click(); }
+      else if (el.tagName === "SELECT") {
+        if (JSON.stringify(stateOf(el)) === JSON.stringify(p)) continue;
+        [...el.options].forEach((o, j) => (o.selected = p[j]));
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+      }
       else if (el.value !== p) {
         el.value = p;
         el.dispatchEvent(new Event("input", { bubbles: true }));
