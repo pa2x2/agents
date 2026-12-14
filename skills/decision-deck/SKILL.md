@@ -94,7 +94,7 @@ The export is plain text, one block per slide in order:
 
 - A header `N. Title: KEEP | CHANGE | DROP | UNDECIDED`. A slide without a bar has the title only.
 - Each answer as `label: value`. A set lists each checked option on its own line, or `(none)` when nothing is checked. A blank value is `(empty)`.
-- Keep and Change list every answer, untouched ones at their proposed values. Drop, Undecided and slides without a bar list only the answers the user changed.
+- Keep, Change and slides without a bar list every answer, untouched ones at their proposed values. Drop and Undecided list only the answers the user changed.
 - A `Note:` line for a slide's note. Each `data-decision` element is listed as `- label: DECISION`, with its note.
 
 Read each decision like this:

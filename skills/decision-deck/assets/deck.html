@@ -356,9 +356,10 @@ function exportText() {
     const d = decisionOf(s.id);
     const decides = s.decision !== false;
     lines.push(`${i + 1}. ${s.title}${decides ? `: ${d.toUpperCase()}` : ""}`);
-    // Keep and Change list every answer, with the proposed ones. Undecided, dropped and slides without a
-    // decision list only the answers the user changed.
-    const all = decides && (d === "keep" || d === "change");
+    // Keep, Change and slides without a bar list every answer, with the proposed ones: on a slide without a
+    // bar the answers are the decision, so accepting the proposed one must still export it. Undecided and
+    // dropped slides list only the answers the user changed.
+    const all = !decides || d === "keep" || d === "change";
     for (const key of keysOf(root)) {
       if (!all && state[s.id]?.answers?.[key] === undefined) continue;
       const group = groupOf(root, key);
