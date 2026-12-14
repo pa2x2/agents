@@ -1,0 +1,21 @@
+skills/decision-deck/SKILL.md
+  s_dcef0d5b6fb06d::t_05b65957caf91f 97
+skills/decision-deck/assets/deck.html
+  s_dcef0d5b6fb06d::t_c0581bb3b8e806 359-362
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "92a75f97f0217f3e7a789b87a69790807d9e3edc",
+  "prompts": {},
+  "sessions": {
+    "s_dcef0d5b6fb06d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dfeb6bd6-31ca-4a13-afa0-70c03dbe6d01",
+        "model": "unknown"
+      },
+      "human_author": "Kiryl Kvit <kiryl.kvit@gmail.com>"
+    }
+  }
+}
