@@ -1,5 +1,5 @@
 // The deck content: DECK (title, storage key, badge kinds) and SLIDES, one per decision in the order to
-// decide them. shot() and hl() come from index.html, and the helpers in visuals.js are available too.
+// decide them, each with at least one question. shot() and hl() come from index.html, and the helpers in visuals.js are available too.
 // The markup a body uses for answers is described in SKILL.md.
 const DECK = {
   title: "Project — decisions",
@@ -35,6 +35,9 @@ const SLIDES = [
       <h3>Problem</h3><ul><li>While the upstream API is slow, the handler retries it and keeps the client's request open.</li></ul>
       <h3>Proposal</h3><ul><li>Queue the call and retry it in a background worker.</li><li>The handler answers 202 right away.</li></ul>
       <div class="dk-refs">src/api/handler.ts · src/jobs/</div>
+      <div class="dk-q">Move the retries to a worker?</div>
+      <label class="dk-option"><input type="radio" data-answer="do" data-label="Move the retries to a worker?" value="yes" checked><span>Yes</span></label>
+      <label class="dk-option"><input type="radio" data-answer="do" value="no"><span>No, leave as is</span></label>
     </div>
     <div class="dk-stage"><div class="dk-shots">
       ${shot("now", "Request path", `<div class="v-flow"><div class="v-box">Client</div>→<div class="v-box">Handler<br><span class="v-muted">retries ×3</span></div>→<div class="v-box">Upstream API</div></div>`)}
@@ -55,7 +58,7 @@ const SLIDES = [
       <div class="dk-hint">A verb, short enough to sit on the row.</div>
       <div class="dk-q">Row density</div>
       <input type="hidden" data-answer="density" data-label="Row density" value="compact">
-      <div><button type="button" class="dk-pick" data-v="compact">Compact</button> <button type="button" class="dk-pick" data-v="comfortable">Comfortable</button></div>
+      <div><button type="button" class="dk-pick" data-v="compact">Compact<b class="dk-rec">Recommended</b></button> <button type="button" class="dk-pick" data-v="comfortable">Comfortable</button></div>
       <script>
         (() => {
           const root = document.currentScript.closest(".dk-slide");
@@ -82,9 +85,9 @@ const SLIDES = [
   </div>`,
 },
 {
-  id: "small", decision: false, title: "Small fixes",
-  body: `<p class="dk-lead">Each fix is decided on its own.</p>
-    <div data-decision="s1" data-label="Fix the typo in the empty state"><p><b>Fix the typo in the empty state.</b> “Nothign” → “Nothing” (src/screens/List.tsx)</p></div>
-    <div data-decision="s2" data-label="Show the unsaved-changes warning on close"><p><b>Show the unsaved-changes warning on close.</b> It's only shown on back navigation today. (src/screens/Editor.tsx)</p></div>`,
+  id: "small", title: "Small fixes",
+  body: `<div class="dk-q">Which fixes should I make?</div>
+    <label class="dk-option"><input type="checkbox" data-answer="fixes" data-label="Which fixes should I make?" data-option="Fix the typo in the empty state" value="typo" checked><span>Fix the typo in the empty state<i>“Nothign” → “Nothing” (src/screens/List.tsx)</i></span></label>
+    <label class="dk-option"><input type="checkbox" data-answer="fixes" data-option="Show the unsaved-changes warning on close" value="close-warning" checked><span>Show the unsaved-changes warning on close<i>It's only shown on back navigation today. (src/screens/Editor.tsx)</i></span></label>`,
 },
 ];

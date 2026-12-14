@@ -9,9 +9,10 @@ Start from what the user gave you: proposals already discussed, or only a goal o
 
 In the project's `.agents-workspaces/`, read only `deck-kit/` and this deck's workspace. Ask before opening other workspaces.
 
-- One slide per decision: a change to make, a finding to act on, or a question. Small fixes can share a slide as rows, each with its own decision.
-- Title a slide with the outcome the user gets, or with the question when it offers alternatives. Word proposals as changes to make, so Keep means "do it" and Drop means "don't".
-- Show what is wrong or why a decision is needed (checked against the code), what you recommend, and controls to decide it: radios when one answer applies, checkboxes when options combine, a field for a name or number, a select or slider for a long range. Put the recommended answer first and make it the proposed one.
+- One slide per decision: a change to make, a finding to act on, or a question. Small fixes can share a slide as one checkbox set, "Which fixes should I make?", with a box per fix.
+- Title a slide with the outcome the user gets, or with the question when it offers alternatives.
+- Show what is wrong or why a decision is needed (checked against the code), what you recommend, and questions that decide it. The answers are the decision, so every slide has at least one question, and not doing it is one of the options. A proposal without alternatives asks "Do this?" with *Yes* and *No, leave as is*.
+- Use radios only when the options exclude each other, and checkboxes when any of them could be combined. Use a field for a name or number, and a select or slider for a long range. Put the recommended answer first and mark it in the markup.
 - Offer only options that can be built: check that the libraries, APIs and platform each one needs support it. The recommended answers must work together and with the app as it is. New UI goes on screens that exist, or the slide shows how the user reaches the new one.
 - Order slides so each decision comes before the ones that depend on it. Leave out what you checked and would keep as it is, and leave implementation details to the plan. If one deck would be tiring, build one per area.
 
@@ -24,20 +25,20 @@ In the project's `.agents-workspaces/`, read only `deck-kit/` and this deck's wo
 ### content.js
 
 - `DECK`: `title`, a new `storageKey` per deck, and optionally `kinds`, a badge `label` and `hue` (0–360) per slide `kind`.
-- `SLIDES`: `{ id, title, kind?, body, decision? }` in order. `body` is HTML: layout, visuals, controls and scripts. `decision: false` removes the Keep / Change / Drop bar, for an open question or a slide of rows. An `id` starts with a letter, uses letters, digits, `-` and `_`, is unique in the deck and isn't `summary`.
+- `SLIDES`: `{ id, title, kind?, body }` in order. `body` is HTML: layout, visuals, controls and scripts. Every slide gets a note box below it. An `id` starts with a letter, uses letters, digits, `-` and `_`, is unique in the deck and isn't `summary`.
 
 ### Answers
 
-- Put `data-answer="key"` on each control of a question and `data-label="the question"` on the first. A key is unique within its slide. Radios with one key are a single choice, checkboxes a set, and `select` (also `multiple`), `input` and `textarea` are values. Mark the proposed answer in the markup with `checked`, `selected` or `value`.
+- Put `data-answer="key"` on each control of a question and `data-label="the question"` on the first. A key is unique within its slide. Radios with one key are a single choice, checkboxes a set, and `select` (also `multiple`), `input` and `textarea` are values. Mark the recommended answer in the markup with `checked`, `selected` or `value`.
+- The deck starts every question unanswered: it tags the recommended options, shows a field's recommended value as its placeholder, and adds an *Other* row with a text field to each radio group and checkbox set. Until the user answers, `data-when` and the visuals follow the recommendation. Clicking the chosen radio again clears the answer. Don't add your own Other option, and don't give options the value `dk-other`.
 - `data-option="Label"` sets an option's text in the export. Without it, the export uses the label's text (without a `dk-option` hint) or the option's text.
-- A custom widget, such as drag-to-rank, sets an `<input type="hidden" data-answer="key" data-label="...">` and dispatches a bubbling `input` event. Body scripts run after the saved answers are back; `document.currentScript.closest(".dk-slide")` finds the slide.
-- `data-decision="id" data-label="..."` gives any element its own bar and note, for rows. Answers inside it belong to it. Its id is unique in the deck.
+- A custom widget, such as drag-to-rank, sets an `<input type="hidden" data-answer="key" data-label="..." value="recommended">` and dispatches a bubbling `input` event. The deck empties the input until the user answers, so the widget shows no choice until then and tags its recommended choice itself with `<b class="dk-rec">Recommended</b>`. Body scripts run after the saved answers are back; `document.currentScript.closest(".dk-slide")` finds the slide.
 - `data-when="key=value&key2=value2"` shows an element only while the answers match (for a set: while that box is checked). `slideId.key` reads another slide's answer, for a slide that depends on an earlier one. Hidden answers are left out of the export. `shot()`'s last argument does the same for a whole visual.
 
 ### Layout and helpers
 
 - `<div class="dk-split"><div class="dk-text">…</div><div class="dk-stage"><div class="dk-shots">…</div></div></div>` puts text on the left and visuals on the right, scaled to fit up to 140%. It's the default for a proposal, not a requirement. Don't cap a visual with `overflow: hidden`: the fit can't see what it hides.
-- Classes for body markup: `dk-q` (question), `dk-option` (an option row: `<span>` text, `<i>` hint), `dk-hint`, `dk-pick` (a pill; `aria-pressed="true"` marks it on) and `dk-item` (a card). The `dk-` prefix is the deck's, so visuals don't use it.
+- Classes for body markup: `dk-q` (question), `dk-option` (an option row: `<span>` text, `<i>` hint), `dk-hint`, `dk-pick` (a pill; `aria-pressed="true"` marks it on), `dk-rec` (the Recommended tag) and `dk-item` (a card). The `dk-` prefix is the deck's, so visuals don't use it.
 - `shot(kind, caption, html, when)`: `"now"` for the current state (skip it when there is none), `"new"` for the proposal. `when` is an answer object such as `{ layout: "grid" }`.
 - `hl(tag, html, cls, style)`: a dashed outline and a short tag, such as "new", around a changed part. `inline` is for a label in a row or a cell. `abs` is for an overlay: its position goes in `style`, and the inner element gets `position: static`. The tag sits above the outline's top-right corner, so leave room or an ancestor with `overflow: hidden` clips it.
 
@@ -52,9 +53,9 @@ In the project's `.agents-workspaces/`, read only `deck-kit/` and this deck's wo
 ## 3. Check it renders
 
 1. Pick a free port (`ss -ltn`) and run `python3 -m http.server <port> --bind 127.0.0.1` in the background from the deck directory.
-2. Run `node <this skill's directory>/scripts/render.mjs <deck URL> <out dir>`. It needs Node 22+ and a Chromium-family browser (`DECK_BROWSER` if it isn't found). It screenshots every slide as proposed, then each option of every radio group, select and checkbox set, and prints each shot's scale, visuals that clip with `overflow: hidden`, and script or loading errors. Read the screenshots and fix misaligned, cramped, truncated or clipped visuals; below about 70% scale is too crowded. Run it again after each round of fixes. To test specific answers, pass steps as a third argument, as described at the top of the script.
+2. Run `node <this skill's directory>/scripts/render.mjs <deck URL> <out dir>`. It needs Node 22+ and a Chromium-family browser (`DECK_BROWSER` if it isn't found). It screenshots every slide unanswered, which shows the recommendation, then each option of every radio group, select and checkbox set, and prints each shot's scale, visuals that clip with `overflow: hidden`, and script or loading errors. Read the screenshots and fix misaligned, cramped, truncated or clipped visuals; below about 70% scale is too crowded. Run it again after each round of fixes. To test specific answers, pass steps as a third argument, as described at the top of the script.
 3. Use the script even with a browser preview, which is too blurry for small text. Only if the script can't run, step through the slides in the preview with `location.hash = "#N"`, change each answer once, and wait for `document.fonts.ready`.
-4. Open the deck in the user's preview, if you have one, without resizing it. Click through once: arrows move slides, a decision colours its dot, the summary lists the answers. Then run `localStorage.removeItem(DECK.storageKey)` and load the page again, but not with `location.reload()` in a scripted evaluate.
+4. Open the deck in the user's preview, if you have one, without resizing it. Click through once: arrows move slides, answering a slide's questions colours its dot, the summary lists the answers. Then run `localStorage.removeItem(DECK.storageKey)` and load the page again, but not with `location.reload()` in a scripted evaluate.
 
 If you couldn't render the deck, say so when you hand it over.
 
@@ -64,18 +65,18 @@ Give the URL and open it in the user's preview if you can. Keep the message to a
 
 - How many slides there are.
 - Anything to know before reviewing that the slides don't show, such as drawn mockups, made-up data, or a bug you reproduced. Skip it if there's nothing.
-- In one line: ← and → move slides, Keep / Change / Drop decides a slide, its controls and notes answer it, and the last slide exports the answers to paste back.
+- In one line: ← and → move slides, picking an option answers a question (Recommended marks my pick, Other takes your own, clicking a chosen radio again clears it), notes add anything else, and the last slide exports the answers to paste back.
 - Where the deck lives, that nothing in the project has changed, and that the server is still running.
 
 Keep the server running until the user is done. While they review, fill in the workspace documents: the request, what you found, and where the deck is. If the deck drew the app, save its look to `.agents-workspaces/deck-kit/` for the next deck: `visuals.css`, `visuals.js` and the assets they use, only what draws the app. Its `KIT.md` says what each helper draws, the project files and commit the look came from, where fonts and icons came from, and how you took screenshots.
 
 ## 5. Act on the decisions
 
-The export has one block per slide: `N. Title: KEEP | CHANGE | DROP | UNDECIDED` (the title alone for a slide without a bar), its answers as `label: value`, a `Note:`, and each row as `- label: DECISION` with its own answers and note. An answer that differs from the proposal ends with `(proposed: …)`. Keep, Change and slides without a bar list every answer, Undecided only the changed ones, and Drop none. A final `Anything else:` block is the user's feedback on the deck as a whole.
+The export has one block per slide: `N. Title`, its questions as `label: answer`, and a `Note:`. An answer that differs from the recommendation ends with `(recommended: …)`. A final `Anything else:` block is the user's feedback on the deck as a whole.
 
-- **KEEP**: accepted as shown, with the answers given.
-- **CHANGE**: accepted with the changes in the note. Ask if the note is missing or unclear.
-- **DROP**: rejected. Don't implement it or propose it again. A note may say what to do instead; that is the decision.
-- **UNDECIDED**: still open. Ask about it.
+- **An answer** is the decision: build what it says. An answer that rejects the change, such as *No, leave as is*, means don't implement it or propose it again.
+- **`Other: …`** is the user's own answer. Ask if it's unclear or can't be built.
+- **`UNDECIDED`**: still open. Ask about it.
+- **A note** adds to or overrides the answers on its slide. Ask if it's unclear.
 
 When notes or `Anything else` ask for another look or other options, answer with a deck, not with options in chat. Add to the same deck, keeping existing ids so earlier answers stay, or build a follow-up next to it: copy `index.html` to `round2.html`, point it at `round2.js` with only the reopened and new slides and a new `storageKey`, and reuse `visuals.css`, `visuals.js` and the assets. Check it renders and hand it over as above.

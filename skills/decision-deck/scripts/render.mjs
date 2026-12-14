@@ -2,21 +2,20 @@
 //
 //   node render.mjs <deck URL> <out dir> [steps JSON]
 //
-// Without steps it shoots every slide in its proposed state, then each option of every radio group, each
-// value of every select and each box of every checkbox group on its own, with the slide's other answers
-// reset to their proposed state first, so each shot shows one change. Text, number and range fields are
-// only shown as proposed. A step is { name, hash?, eval? }: go to slide number <hash>, optionally run JS (its
+// Without steps it shoots every slide unanswered (the visuals show the recommendation), then each option of
+// every radio group, each value of every select and each box of every checkbox group on its own, with the
+// slide's other questions unanswered, so each shot shows one change. Text, number and range fields are only
+// shown unanswered. A step is { name, hash?, eval? }: go to slide number <hash>, optionally run JS (its
 // result is printed), and save <out dir>/<name>.png. For each shot it prints the scale the deck fitted the
 // visuals to and any visual that clips its content with overflow hidden; then it prints any page errors and
 // exits with 1 if there were some.
 //
-// Controls, for steps that test them (<id> is a slide's or data-decision's id, <key> an answer's key):
-//   decide:        document.querySelector('label[for="<id>-keep"]').click()   (or -change, -drop)
-//   answer:        __dkPick(<slide index from 0>, "<key>", <option index>)     (clicks a radio or box, sets a select)
-//   reset:         __dkReset(<slide index from 0>)                             (back to the proposed answers)
-//   slide's dot:   document.querySelector('.dk-dots [data-go="N"]').className  (dk-keep, dk-change, ...)
+// Controls, for steps that test them (<key> is an answer's key, <value> an option's value):
+//   answer:        __dkPick(<slide index from 0>, "<key>", "<value>")   (clicks a radio or box, sets a select)
+//   reset:         __dkReset(<slide index from 0>)                     (every question back to unanswered)
+//   slide's dot:   document.querySelector('.dk-dots [data-go="N"]').className  (dk-done, dk-partial)
 //   export text:   document.getElementById("exportText").value                 (filled on the last slide)
-// e.g. '[{"name":"keep","hash":1,"eval":"document.querySelector(\"label[for=save-keep]\").click()"}]'
+// e.g. '[{"name":"toast","hash":1,"eval":"__dkPick(0, \"confirm\", \"toast\")"}]'
 //
 // Needs Node 22+ (global fetch and WebSocket). Looks for chromium, chrome, brave or edge; set
 // DECK_BROWSER to the browser's executable if it isn't found. DECK_SIZE sets the viewport
@@ -109,44 +108,27 @@ await send("Page.navigate", { url });
 for (let i = 0; i < 50 && (await evaluate("document.readyState")) !== "complete"; i++) await sleep(100);
 await evaluate("document.fonts.ready.then(() => true)");
 
-// Installs __dkReset and __dkPick for steps, and describes each slide's answers for the default steps. The
-// proposed state is recorded here, before any step changes an answer.
+// Installs __dkReset and __dkPick for steps, and describes each slide's choices for the default steps.
+// __dkReset uses the deck's own clearAnswer, the same path as clicking a chosen radio again.
 const described = await evaluate(`(() => {
-  const roots = () => [...document.querySelectorAll(".dk-slide[data-key]")];
+  const roots = () => [...document.querySelectorAll(".dk-slide[data-key]")].filter((root) => root.dataset.key !== "summary");
   const groupOf = (root, key) => [...root.querySelectorAll("[data-answer]")].filter((el) => el.dataset.answer === key);
-  const stateOf = (el) => el.tagName === "SELECT" ? [...el.options].map((o) => o.selected)
-    : el.type === "radio" || el.type === "checkbox" ? el.checked : el.value;
-  const proposed = new Map([...document.querySelectorAll("[data-answer]")].map((el) => [el, stateOf(el)]));
-  window.__dkReset = (i) => {
-    for (const el of roots()[i].querySelectorAll("[data-answer]")) {
-      const p = proposed.get(el);
-      if (el.type === "radio") { if (p && !el.checked) el.click(); }
-      else if (el.type === "checkbox") { if (el.checked !== p) el.click(); }
-      else if (el.tagName === "SELECT") {
-        if (JSON.stringify(stateOf(el)) === JSON.stringify(p)) continue;
-        [...el.options].forEach((o, j) => (o.selected = p[j]));
-        el.dispatchEvent(new Event("change", { bubbles: true }));
-      }
-      else if (el.value !== p) {
-        el.value = p;
-        el.dispatchEvent(new Event("input", { bubbles: true }));
-        el.dispatchEvent(new Event("change", { bubbles: true }));
-      }
-    }
-  };
-  window.__dkPick = (i, key, j) => {
+  const keysOf = (root) => [...new Set([...root.querySelectorAll("[data-answer]")].map((el) => el.dataset.answer))];
+  window.__dkReset = (i) => { const root = roots()[i]; for (const key of keysOf(root)) clearAnswer(root, key); };
+  window.__dkPick = (i, key, value) => {
     const group = groupOf(roots()[i], key);
     if (group[0].tagName === "SELECT") {
-      group[0].selectedIndex = j;
-      group[0].dispatchEvent(new Event("change", { bubbles: true }));
-    } else group[j].click();
+      const select = group[0];
+      if (select.multiple) [...select.options].forEach((o) => (o.selected = o.value === value));
+      else select.value = value;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    } else group.find((el) => el.value === value).click();
   };
   return roots().map((root, i) => {
-    const keys = [...new Set([...root.querySelectorAll("[data-answer]")].map((el) => el.dataset.answer))];
-    const groups = keys.map((key) => {
+    const groups = keysOf(root).map((key) => {
       const group = groupOf(root, key);
-      if (group[0].tagName === "SELECT") return { key, values: [...group[0].options].map((o) => o.value) };
-      if (group[0].type === "radio" || group[0].type === "checkbox") return { key, values: group.map((el) => el.value) };
+      if (group[0].tagName === "SELECT") return { key, values: [...group[0].options].filter((o) => !o.hasAttribute("data-dk-blank")).map((o) => o.value) };
+      if (group[0].type === "radio" || group[0].type === "checkbox") return { key, values: group.map((el) => el.value).filter((v) => v !== "dk-other") };
       return { key, values: [] };
     }).filter((g) => g.values.length);
     return { i, slide: root.dataset.key, groups };
@@ -163,9 +145,9 @@ const steps = stepsJson ? JSON.parse(stepsJson) : described.flatMap(({ i, slide,
   const hash = i + 1;
   return [
     { name: base, hash, eval: `__dkReset(${i})` },
-    ...groups.flatMap((g) => g.values.map((value, j) => ({
+    ...groups.flatMap((g) => g.values.map((value) => ({
       name: `${base}-${g.key}-${value}`, hash,
-      eval: `__dkReset(${i}); __dkPick(${i}, ${JSON.stringify(g.key)}, ${j})`,
+      eval: `__dkReset(${i}); __dkPick(${i}, ${JSON.stringify(g.key)}, ${JSON.stringify(value)})`,
     }))),
   ];
 });
