@@ -57,8 +57,8 @@ const SLIDES = [
       <input type="text" data-answer="action" data-label="Row action label" value="Open">
       <div class="dk-hint">A verb, short enough to sit on the row.</div>
       <div class="dk-q">Row density</div>
-      <input type="hidden" data-answer="density" data-label="Row density" value="compact">
       <div><button type="button" class="dk-pick" data-v="compact">Compact<b class="dk-rec">Recommended</b></button> <button type="button" class="dk-pick" data-v="comfortable">Comfortable</button></div>
+      <input type="hidden" data-answer="density" data-label="Row density" value="compact">
       <script>
         (() => {
           const root = document.currentScript.closest(".dk-slide");

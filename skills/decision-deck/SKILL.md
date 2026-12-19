@@ -30,9 +30,9 @@ In the project's `.agents-workspaces/`, read only `deck-kit/` and this deck's wo
 ### Answers
 
 - Put `data-answer="key"` on each control of a question and `data-label="the question"` on the first. A key is unique within its slide. Radios with one key are a single choice, checkboxes a set, and `select` (also `multiple`), `input` and `textarea` are values. Mark the recommended answer in the markup with `checked`, `selected` or `value`.
-- The deck starts every question unanswered: it tags the recommended options, shows a field's recommended value as its placeholder, and adds an *Other* row with a text field to each radio group and checkbox set. Until the user answers, `data-when` and the visuals follow the recommendation. Clicking the chosen radio again clears the answer. Don't add your own Other option, and don't give options the value `dk-other`.
+- The deck starts every question unanswered: it tags the recommended options, shows a field's recommended value as its placeholder, and adds an *Other* row with a text field to each radio group and checkbox set, and a *+ Comment* link after each question's last control and the `dk-hint`s right after it. Until the user answers, `data-when` and the visuals follow the recommendation. Clicking the chosen radio again clears the answer. Don't add your own Other option, and don't give options the value `dk-other`.
 - `data-option="Label"` sets an option's text in the export. Without it, the export uses the label's text (without a `dk-option` hint) or the option's text.
-- A custom widget, such as drag-to-rank, sets an `<input type="hidden" data-answer="key" data-label="..." value="recommended">` and dispatches a bubbling `input` event. The deck empties the input until the user answers, so the widget shows no choice until then and tags its recommended choice itself with `<b class="dk-rec">Recommended</b>`. Body scripts run after the saved answers are back; `document.currentScript.closest(".dk-slide")` finds the slide.
+- A custom widget, such as drag-to-rank, sets an `<input type="hidden" data-answer="key" data-label="..." value="recommended">` placed after the widget, where its comment goes, and dispatches a bubbling `input` event. The deck empties the input until the user answers, so the widget shows no choice until then and tags its recommended choice itself with `<b class="dk-rec">Recommended</b>`. Body scripts run after the saved answers are back; `document.currentScript.closest(".dk-slide")` finds the slide.
 - `data-when="key=value&key2=value2"` shows an element only while the answers match (for a set: while that box is checked). `slideId.key` reads another slide's answer, for a slide that depends on an earlier one. Hidden answers are left out of the export. `shot()`'s last argument does the same for a whole visual.
 
 ### Layout and helpers
@@ -65,18 +65,18 @@ Give the URL and open it in the user's preview if you can. Keep the message to a
 
 - How many slides there are.
 - Anything to know before reviewing that the slides don't show, such as drawn mockups, made-up data, or a bug you reproduced. Skip it if there's nothing.
-- In one line: ← and → (or a swipe on a phone) move slides, picking an option answers a question (Recommended marks my pick, Other takes your own, clicking a chosen radio again clears it), notes add anything else, and the last slide exports the answers to paste back.
+- In one line: ← and → (or a swipe on a phone) move slides, picking an option answers a question (Recommended marks my pick, Other takes your own, clicking a chosen radio again clears it), + Comment adds to one question and notes to the slide, and the last slide exports the answers to paste back.
 - Where the deck lives, that nothing in the project has changed, and that the server is still running.
 
 Keep the server running until the user is done. While they review, fill in the workspace documents: the request, what you found, and where the deck is. If the deck drew the app, save its look to `.agents-workspaces/deck-kit/` for the next deck: `visuals.css`, `visuals.js` and the assets they use, only what draws the app. Its `KIT.md` says what each helper draws, the project files and commit the look came from, where fonts and icons came from, and how you took screenshots.
 
 ## 5. Act on the decisions
 
-The export has one block per slide: `N. Title`, its questions as `label: answer`, and a `Note:`. An answer that differs from the recommendation ends with `(recommended: …)`. A final `Anything else:` block is the user's feedback on the deck as a whole.
+The export has one block per slide: `N. Title`, its questions as `label: answer`, each followed by its `Comment:`, and a `Note:`. An answer that differs from the recommendation ends with `(recommended: …)`. A final `Anything else:` block is the user's feedback on the deck as a whole.
 
 - **An answer** is the decision: build what it says. An answer that rejects the change, such as *No, leave as is*, means don't implement it or propose it again.
 - **`Other: …`** is the user's own answer. Ask if it's unclear or can't be built.
 - **`UNDECIDED`**: still open. Ask about it.
-- **A note** adds to or overrides the answers on its slide. Ask if it's unclear.
+- **A comment** adds to or overrides the answer to its question, and **a note** the answers on its slide. Ask if it's unclear.
 
-When notes or `Anything else` ask for another look or other options, answer with a deck, not with options in chat. Add to the same deck, keeping existing ids so earlier answers stay, or build a follow-up next to it: copy `index.html` to `round2.html`, point it at `round2.js` with only the reopened and new slides and a new `storageKey`, and reuse `visuals.css`, `visuals.js` and the assets. Check it renders and hand it over as above.
+When comments, notes or `Anything else` ask for another look or other options, answer with a deck, not with options in chat. Add to the same deck, keeping existing ids so earlier answers stay, or build a follow-up next to it: copy `index.html` to `round2.html`, point it at `round2.js` with only the reopened and new slides and a new `storageKey`, and reuse `visuals.css`, `visuals.js` and the assets. Check it renders and hand it over as above.

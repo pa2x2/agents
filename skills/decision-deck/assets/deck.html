@@ -71,6 +71,13 @@ body { margin: 0; overflow: hidden; background: var(--page); color: var(--page-t
 .dk-pick[aria-pressed=true] { background: var(--accent); color: var(--accent-text); border-color: transparent; }
 .dk-rec { font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--done); margin-left: 8px; }
 .dk-other .dk-other-text { margin-left: 8px; padding: 4px 10px; width: 260px; }
+/* A question's comment stays a small link until it is opened or has text. */
+.dk-comment { margin: 2px 0 8px; }
+.dk-comment-btn { font: inherit; font-size: 12.5px; color: var(--page-muted); background: none; border: none; padding: 2px 0; cursor: pointer; }
+.dk-comment-btn:hover { color: var(--page-text); }
+.dk-comment.dk-open .dk-comment-btn { display: none; }
+.dk-comment:not(.dk-open) .dk-comment-text { display: none; }
+.dk-body textarea.dk-comment-text { margin-top: 0; min-height: 38px; }
 .dk-body .dk-item { background: var(--page-card); border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; }
 .dk-body .dk-item p { margin: 0; }
 
@@ -154,6 +161,7 @@ body.dk-nohl .hl { outline: none; } body.dk-nohl .hl::after { display: none; }
   .dk-foot { margin-top: 16px; padding: 10px; }
   .dk-other span { flex: 1; min-width: 0; }
   .dk-other .dk-other-text { display: block; width: 100%; margin: 6px 0 0; }
+  .dk-comment-btn { padding: 6px 0; }
   /* iOS zooms the page in when a field with text under 16px gets focus. */
   .dk-body :is(input, select, textarea), textarea.dk-note { font-size: 16px; }
 
@@ -355,17 +363,32 @@ function showWhen(root) {
     el.classList.toggle("dk-off", !on);
   }
 }
-const showAll = () => pages.forEach((p) => showWhen(slideEl(p.id)));
+// A comment hides with its question, also when data-when sits on the question's own controls.
+function showAll() {
+  for (const p of pages) {
+    const root = slideEl(p.id);
+    showWhen(root);
+    for (const key of keysOf(root)) commentOf(root, key)?.parentElement.classList.toggle("dk-off", hidden(groupOf(root, key)));
+  }
+}
 // Every radio group and checkbox set gets an Other row, so an answer isn't limited to the options offered.
+// Every question then gets a comment after its last control and that control's hints, for what the answer
+// alone doesn't say.
+const after = (el, markup) => (el.closest("label") ?? el).insertAdjacentHTML("afterend", markup);
+function afterHints(el) {
+  let end = el.closest("label") ?? el;
+  while (end.nextElementSibling?.matches(".dk-hint")) end = end.nextElementSibling;
+  return end;
+}
 for (const s of SLIDES) {
   const root = slideEl(s.id);
   for (const key of keysOf(root)) {
     const group = groupOf(root, key);
-    if (group[0].type !== "radio" && group[0].type !== "checkbox") continue;
-    const last = group.at(-1);
-    (last.closest("label") ?? last).insertAdjacentHTML("afterend", `<label class="dk-option dk-other"><input type="${group[0].type}" data-answer="${attr(key)}" value="${OTHER}"><span>Other<input type="text" class="dk-other-text" data-other="${attr(key)}" placeholder="Your own answer"></span></label>`);
+    if (group[0].type === "radio" || group[0].type === "checkbox") after(group.at(-1), `<label class="dk-option dk-other"><input type="${group[0].type}" data-answer="${attr(key)}" value="${OTHER}"><span>Other<input type="text" class="dk-other-text" data-other="${attr(key)}" placeholder="Your own answer"></span></label>`);
+    after(afterHints(groupOf(root, key).at(-1)), `<div class="dk-comment"><button type="button" class="dk-comment-btn">+ Comment</button><textarea class="dk-comment-text" data-comment="${attr(key)}" placeholder="Comment on this question"></textarea></div>`);
   }
 }
+const commentOf = (root, key) => root.querySelector(`.dk-comment-text[data-comment="${CSS.escape(key)}"]`);
 // Radios that share a key form one question; the browser only unchecks the others when they share a name.
 for (const s of SLIDES) for (const r of slideEl(s.id).querySelectorAll('input[type="radio"][data-answer]')) r.name ||= `${s.id}--${r.dataset.answer}`;
 const recommended = Object.fromEntries(SLIDES.map((s) => {
@@ -403,6 +426,12 @@ for (const s of SLIDES) {
   for (const [key, text] of Object.entries(state[s.id]?.others ?? {})) {
     const field = root.querySelector(`.dk-other-text[data-other="${CSS.escape(key)}"]`);
     if (field) field.value = text;
+  }
+  for (const [key, text] of Object.entries(state[s.id]?.comments ?? {})) {
+    const field = commentOf(root, key);
+    if (!field) continue;
+    field.value = text;
+    field.parentElement.classList.add("dk-open");
   }
 }
 // Scripts inserted as HTML don't run, so each one is swapped for a live copy.
@@ -447,6 +476,12 @@ function onChange(e) {
       save();
       renderSummary();
     }
+  } else if (t.matches(".dk-comment-text")) {
+    const comments = ((state[t.closest(".dk-slide").dataset.key] ??= {}).comments ??= {});
+    if (t.value.trim()) comments[t.dataset.comment] = t.value;
+    else delete comments[t.dataset.comment];
+    save();
+    renderSummary();
   } else if (t.matches("textarea.dk-note")) {
     (state[t.dataset.id] ??= {}).note = t.value;
     save();
@@ -456,6 +491,16 @@ function onChange(e) {
   if (t.value === OTHER && t.checked) t.closest("label").querySelector(".dk-other-text").focus();
   else t.blur();
 }
+// "+ Comment" opens the question's comment. One left empty folds back into the link.
+document.addEventListener("click", (e) => {
+  const box = e.target.closest(".dk-comment-btn")?.parentElement;
+  if (!box) return;
+  box.classList.add("dk-open");
+  box.querySelector("textarea").focus();
+});
+document.addEventListener("focusout", (e) => {
+  if (e.target.matches(".dk-comment-text") && !e.target.value.trim()) e.target.parentElement.classList.remove("dk-open");
+});
 // Clicking the chosen radio again clears the answer. A click on an already checked radio fires no change event.
 document.addEventListener("click", (e) => {
   const t = e.target;
@@ -467,7 +512,7 @@ document.addEventListener("click", (e) => {
 });
 // ---------- export ----------
 // Each answered question with its answer, and the recommendation after it when they differ. An unanswered one
-// is UNDECIDED with the recommendation.
+// is UNDECIDED with the recommendation. A question's comment follows its answer.
 function exportText() {
   const lines = [`${DECK.title}: answers`, ""];
   const indent = (text, pad) => text.replace(/\n/g, `\n${pad}`);
@@ -483,14 +528,15 @@ function exportText() {
       // No radio checked or an empty field in the markup: the question has no recommendation.
       const recText = rec === null || rec === "" ? null : list(shown(s.id, group, rec));
       const mark = (value) => (recText === null || (value !== undefined && same(value, rec)) ? "" : ` (recommended: ${recText})`);
-      if (!(key in answersOf(s.id))) {
-        lines.push(`   ${label}: UNDECIDED${mark()}`);
-        continue;
+      if (!(key in answersOf(s.id))) lines.push(`   ${label}: UNDECIDED${mark()}`);
+      else {
+        const value = answersOf(s.id)[key];
+        const now = shown(s.id, group, value);
+        if (Array.isArray(now)) lines.push(`   ${label}:${mark(value)}`, ...(now.length ? now.map((v) => `     - ${v}`) : ["     (none)"]));
+        else lines.push(`   ${label}: ${indent(now, "     ")}${mark(value)}`);
       }
-      const value = answersOf(s.id)[key];
-      const now = shown(s.id, group, value);
-      if (Array.isArray(now)) lines.push(`   ${label}:${mark(value)}`, ...(now.length ? now.map((v) => `     - ${v}`) : ["     (none)"]));
-      else lines.push(`   ${label}: ${indent(now, "     ")}${mark(value)}`);
+      const comment = state[s.id]?.comments?.[key]?.trim();
+      if (comment) lines.push(`     Comment: ${indent(comment, "              ")}`);
     }
     const note = state[s.id]?.note?.trim();
     if (note) lines.push(`   Note: ${indent(note, "         ")}`);
