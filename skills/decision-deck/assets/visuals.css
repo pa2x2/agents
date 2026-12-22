@@ -11,4 +11,5 @@
 .v-muted { color: #777; }
 .v-flow { display: flex; align-items: center; gap: 10px; }
 .v-box { background: var(--page-card); color: var(--page-text); border: 1px solid color-mix(in srgb, var(--page-muted) 35%, transparent); border-radius: 10px; padding: 12px 14px; font-size: 14px; white-space: nowrap; }
+.v-box .v-muted { color: var(--page-muted); }
 .v-toast { background: #222; color: #fff; border-radius: 8px; padding: 10px 14px; font-size: 14px; }

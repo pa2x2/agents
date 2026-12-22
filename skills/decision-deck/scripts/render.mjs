@@ -183,7 +183,7 @@ const FOLLOW = `(() => {
   const lookOf = (root) => {
     const copy = root.cloneNode(true);
     copy.querySelectorAll(".dk-off, .dk-foot, script").forEach((el) => el.remove());
-    copy.querySelectorAll(".dk-shots").forEach((el) => el.style.removeProperty("zoom"));
+    copy.querySelectorAll(".dk-shots").forEach((el) => ["zoom", "--dk-caption"].forEach((name) => el.style.removeProperty(name)));
     for (const el of copy.querySelectorAll("*")) {
       el.removeAttribute("data-when");
       for (const name of ["class", "style"]) if (!el.getAttribute(name)) el.removeAttribute(name);

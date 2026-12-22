@@ -4,97 +4,145 @@
 <meta charset="utf-8" />
 <!-- resizes-content: an on-screen keyboard shrinks the deck instead of covering the note being typed. -->
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23f59e0b'/><stop offset='1' stop-color='%23e2366b'/></linearGradient></defs><rect width='32' height='32' rx='8' fill='url(%23g)'/><rect x='10' y='5' width='16' height='12' rx='3' fill='%23fff' fill-opacity='.5'/><rect x='6' y='9.5' width='20' height='17' rx='3.5' fill='%23fff'/><path d='M11 18.2l3.4 3.3 6.6-6.8' fill='none' stroke='%23e2366b' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23343537'/><rect x='4' y='6.5' width='24' height='19' rx='2.5' fill='%23eef3ea'/><path d='M10.5 16.2l3.8 3.7 7.4-7.6' fill='none' stroke='%23dc1f72' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
 <title>Decisions</title>
 <style>
-/* The deck is dark only. visuals.css can use these variables for diagrams that should match it. */
+/* The deck is dark only, in neutral greys so that they don't tint the visuals. What the user answered is lit, like a
+   slide on a light table: the option (dimly, as it is large), the slide's mount in the strip, the Next button. --dk-pencil marks the
+   recommendation and --hl what a visual changes. visuals.css can use the --page- colours for diagrams. */
 :root {
   color-scheme: dark;
-  --page: #131519; --page-card: #1d2026; --page-text: #e6e8ec; --page-muted: #9aa1ac; --accent: #e6e8ec; --accent-text: #131519;
-  --done: #45c486; --partial: #e8b03a; --hl: #f59e0b;
+  --page: #1d1e1f; --page-card: #2a2b2d; --page-text: #ededeb; --page-muted: #a9abab;
+  --dk-stage: #343537; --dk-line: rgb(255 255 255 / .12); --dk-lit: #b9c6b9; --dk-picked: #3c4640; --dk-ink: #1a1d19; --dk-pencil: #a4dded; --hl: #dc1f72;
 }
 
 * { box-sizing: border-box; }
 html, body { height: 100%; }
-/* Top bar, slides, bottom bar. dvh follows a phone's browser bars as they show and hide. */
-body { margin: 0; overflow: hidden; background: var(--page); color: var(--page-text); height: 100dvh; display: flex; flex-direction: column;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+/* The slides above one bar. dvh follows a phone's browser bars as they show and hide. */
+body { margin: 0; overflow: hidden; background: var(--page); color: var(--page-text); height: 100dvh;
+  display: grid; grid-template: minmax(0, 1fr) 56px / minmax(120px, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+:focus-visible { outline: 2px solid var(--dk-pencil); outline-offset: 2px; }
 
-/* ---------- deck chrome ---------- */
-.dk-top { flex: none; position: relative; height: 56px; z-index: 50; display: flex; align-items: center; gap: 14px;
-  padding: 0 24px; background: var(--page); border-bottom: 1px solid color-mix(in srgb, var(--page-muted) 20%, transparent); }
-.dk-top h1 { font-size: 16px; margin: 0; flex: 1; font-weight: 600; }
-.dk-top label { font-size: 14px; color: var(--page-muted); display: flex; gap: 6px; align-items: center; cursor: pointer; }
-.dk-btn { font: inherit; font-size: 14px; border-radius: 999px; padding: 7px 16px; border: 1px solid transparent;
-  cursor: pointer; background: var(--accent); color: var(--accent-text); }
-.dk-btn.dk-ghost { background: transparent; color: var(--page-text); border-color: color-mix(in srgb, var(--page-muted) 40%, transparent); }
+/* ---------- bar ---------- */
+.dk-top { display: contents; }
+.dk-title { grid-area: 2 / 1; align-self: center; margin: 0; padding: 0 16px 0 24px; font-size: 14px; font-weight: 500; color: var(--page-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dk-tools { grid-area: 2 / 3; justify-self: end; display: flex; align-items: center; gap: 18px; padding: 0 24px 0 16px; font-size: 14px; }
+.dk-tools label { color: var(--page-muted); display: flex; gap: 7px; align-items: center; cursor: pointer; }
+.dk-tools input { accent-color: var(--hl); margin: 0; }
+.dk-btn { flex: none; font: inherit; font-size: 14px; font-weight: 500; border-radius: 5px; padding: 7px 14px; border: 1px solid transparent; white-space: nowrap;
+  cursor: pointer; background: var(--dk-lit); color: var(--dk-ink); }
+.dk-btn.dk-ghost { background: transparent; color: var(--page-text); border-color: rgb(255 255 255 / .28); }
+.dk-btn.dk-ghost:hover { background: var(--page-card); }
 .dk-btn:disabled { opacity: .35; cursor: default; }
+.dk-bottom { grid-area: 2 / 2; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.dk-bottom #nextBtn { min-width: 84px; }
+/* Many mounts scroll sideways instead of pushing the buttons off a narrow window. go() keeps the current one in view. */
+.dk-dots { display: flex; gap: 7px; align-items: center; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 5px; position: relative; }
+/* A slide's mount: lit once its questions are answered, lit along the bottom as far as they are until then. */
+.dk-mount { flex: none; width: 30px; height: 24px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: 3px;
+  font: inherit; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--page-muted);
+  background: linear-gradient(var(--dk-lit) 0 0) bottom left / var(--dk-part, 0%) 3px no-repeat #3b3c3f; }
+.dk-mount.dk-done { background: var(--dk-lit); color: var(--dk-ink); }
+.dk-dots .dk-mount { cursor: pointer; }
+.dk-dots .dk-on { outline: 2px solid var(--page-text); outline-offset: 2px; }
+.dk-dots .dk-on:not(.dk-done) { color: var(--page-text); }
 
-.dk-deck { flex: 1; min-height: 0; position: relative; }
-.dk-slide { display: none; position: absolute; inset: 0; padding: 16px 24px 12px; flex-direction: column; gap: 12px; }
-.dk-slide.dk-on { display: flex; }
+/* ---------- slide ----------
+   A body that is one .dk-split fills the window: the head, text and note form a column on the left, and the
+   visuals get the full height beside it. Any other body is one centred column. */
+.dk-deck { grid-area: 1 / 1 / 2 / -1; min-height: 0; position: relative; border-bottom: 1px solid var(--dk-line); }
+.dk-slide { display: none; position: absolute; inset: 0; }
+.dk-slide.dk-on { display: flex; flex-direction: column; padding: 0 max(24px, calc(50% - 550px)); }
+.dk-slide.dk-two.dk-on { --dk-column: clamp(340px, 27vw, 440px); display: grid; padding: 0;
+  grid-template: "head stage" auto "wait stage" auto "text stage" minmax(0, 1fr) "foot stage" auto / var(--dk-column) minmax(0, 1fr);
+  background: linear-gradient(90deg, var(--page) var(--dk-column), var(--dk-stage) 0); }
+.dk-two .dk-body:not(.dk-off), .dk-two .dk-split { display: contents; }
+.dk-two .dk-head { grid-area: head; padding: 24px 24px 8px; }
+.dk-two .dk-wait { grid-area: wait; margin: 6px 24px; }
+.dk-two .dk-text { grid-area: text; padding: 4px 24px 20px; }
+.dk-two .dk-foot { grid-area: foot; padding: 12px 24px; border-top: 1px solid var(--dk-line); }
+.dk-two .dk-stage { grid-area: stage; padding: 24px; }
 /* The summary is a page that scrolls, not a slide with a body. */
-.dk-slide.dk-page.dk-on { display: block; overflow-y: auto; padding: 36px max(24px, calc(50% - 480px)); }
-.dk-head { flex: none; display: flex; gap: 12px; align-items: center; }
-.dk-head h2 { margin: 0; font-size: 20px; line-height: 1.3; }
-.dk-num { font-weight: 700; font-size: 14px; background: var(--page-text); color: var(--page); border-radius: 999px; width: 28px; height: 28px;
-  display: inline-flex; align-items: center; justify-content: center; flex: none; }
-/* Kind badges take their colour from --h, a hue set per kind in DECK.kinds. */
-.dk-kind { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; border-radius: 6px; padding: 3px 8px; display: inline-block;
-  background: hsl(var(--h) 35% 22%); color: hsl(var(--h) 75% 78%); }
+.dk-slide.dk-page.dk-on { display: block; overflow-y: auto; padding: 40px max(24px, calc(50% - 590px)); }
+
+.dk-head { flex: none; padding: 32px 0 8px; }
+.dk-head h2 { margin: 0; font-size: 21px; line-height: 1.28; font-weight: 600; text-wrap: pretty; }
+.dk-meta { display: flex; gap: 12px; margin-top: 8px; font-size: 13px; color: var(--page-muted); }
+/* Kinds take their colour from --h, a hue set per kind in DECK.kinds. */
+.dk-kind { color: hsl(var(--h) 60% 78%); }
 
 /* The slide body is free HTML. It scrolls when it is taller than the window. */
-.dk-body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; font-size: 14px; line-height: 1.5; padding: 4px 4px 12px 2px; }
-.dk-body h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--page-muted); margin: 20px 0 6px; }
-.dk-body h3:first-child { margin-top: 4px; }
-.dk-body ul { margin: 0; padding-left: 18px; } .dk-body li { margin: 0 0 5px; }
+.dk-body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; font-size: 14.5px; line-height: 1.5; padding: 4px 0 20px; }
+/* On a wide slide without visuals, a row this long stays easy to read across. */
+.dk-option, .dk-comment, .dk-foot { max-width: 760px; }
+.dk-body, .dk-text, .dk-page { scrollbar-width: thin; scrollbar-color: #55575a transparent; }
+.dk-body h3 { font-size: 13.5px; font-weight: 600; color: var(--page-muted); margin: 18px 0 5px; }
+.dk-body h3:first-child { margin-top: 6px; }
+.dk-body ul { margin: 0; padding-left: 17px; } .dk-body li { margin: 0 0 5px; } .dk-body li::marker { color: var(--page-muted); }
 .dk-body pre { white-space: pre-wrap; } .dk-body :is(img, svg, video, table) { max-width: 100%; }
 /* Text beside visuals: .dk-text is the text column, .dk-stage the visuals column. */
 .dk-split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(330px, 390px) 1fr; gap: 28px; }
-.dk-text { min-height: 0; overflow-y: auto; overflow-x: hidden; overflow-wrap: anywhere; padding: 4px 8px 12px 2px; }
-.dk-stage { display: flex; align-items: center; justify-content: center; overflow: hidden; min-width: 0; min-height: 0; }
+.dk-text { min-height: 0; overflow-y: auto; overflow-x: hidden; overflow-wrap: anywhere; }
+.dk-stage { display: flex; align-items: center; justify-content: center; overflow: hidden; min-width: 0; min-height: 0; --page-muted: #b4b6b6; }
 .dk-refs { font-family: ui-monospace, monospace; font-size: 11.5px; color: var(--page-muted); margin-top: 8px; line-height: 1.5; }
-.dk-hint { font-size: 12.5px; color: var(--page-muted); margin-top: 4px; }
+.dk-hint { font-size: 13px; color: var(--page-muted); margin-top: 4px; }
 .dk-lead { font-size: 15px; color: var(--page-muted); }
 
-/* Answer controls a body can use. A question's label is bold, its options follow. */
-.dk-q { font-size: 14px; font-weight: 600; margin: 16px 0 6px; }
-.dk-option { display: flex; gap: 8px; align-items: baseline; font-size: 14px; line-height: 1.4; cursor: pointer; margin: 0 0 6px; }
-.dk-option span i { display: block; font-style: normal; color: var(--page-muted); font-size: 12.5px; }
-.dk-option input { flex: none; margin: 2px 0 0; }
-.dk-body :is(input:not([type=radio]):not([type=checkbox]):not([type=range]):not([type=hidden]), select, textarea) {
-  font: inherit; font-size: 14px; border-radius: 10px; padding: 8px 12px; max-width: 100%; background: var(--page); color: var(--page-text);
-  border: 1px solid color-mix(in srgb, var(--page-muted) 30%, transparent); }
+/* ---------- answers ----------
+   Controls a body can use. A question's label is bold, its options follow. */
+.dk-q { font-size: 15.5px; line-height: 1.35; font-weight: 600; margin: 24px 0 9px; text-wrap: pretty; }
+.dk-option { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; line-height: 20px; cursor: pointer; margin: 0 0 3px; padding: 9px 12px;
+  background: var(--page-card); border-radius: 5px; transition: background-color .12s; }
+.dk-option > span { flex: 1; min-width: 0; }
+.dk-option span i { display: block; font-style: normal; color: var(--page-muted); font-size: 13px; line-height: 18px; margin-top: 1px; }
+.dk-option > input { flex: none; width: 15px; height: 15px; margin: 2.5px 0 0; accent-color: var(--dk-lit); }
+.dk-option:hover { background: #343638; }
+.dk-option:has(> input:focus-visible) { outline: 2px solid var(--dk-pencil); outline-offset: 1px; }
+.dk-option > input:focus-visible { outline: none; }
+.dk-body :is(input:not([type=radio]):not([type=checkbox]):not([type=range]):not([type=hidden]), select, textarea), textarea.dk-note {
+  font: inherit; font-size: 14.5px; line-height: 20px; border-radius: 5px; padding: 8px 11px; max-width: 100%; background: #141516; color: var(--page-text);
+  border: 1px solid rgb(255 255 255 / .2); }
+.dk-slide ::placeholder { color: var(--page-muted); opacity: 1; }
 .dk-body textarea:not(.dk-note) { display: block; width: 100%; min-height: 44px; margin-top: 8px; resize: vertical; }
-.dk-pick { font: inherit; font-size: 13px; border-radius: 999px; padding: 6px 14px; cursor: pointer; background: transparent; color: var(--page-text);
-  border: 1px solid color-mix(in srgb, var(--page-muted) 40%, transparent); }
-.dk-pick[aria-pressed=true] { background: var(--accent); color: var(--accent-text); border-color: transparent; }
-.dk-rec { font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--done); margin-left: 8px; }
-.dk-other .dk-other-text { margin-left: 8px; padding: 4px 10px; width: 260px; }
-/* A question's comment stays a small link until it is opened or has text. */
-.dk-comment { margin: 2px 0 8px; }
-.dk-comment-btn { font: inherit; font-size: 12.5px; color: var(--page-muted); background: none; border: none; padding: 2px 0; cursor: pointer; }
-.dk-comment-btn:hover { color: var(--page-text); }
+.dk-pick { font: inherit; font-size: 14px; border-radius: 5px; padding: 8px 13px; cursor: pointer; background: var(--page-card); color: var(--page-text); border: none; }
+.dk-pick:hover { background: #343638; }
+.dk-option:has(> input:checked), .dk-pick[aria-pressed=true] { background: var(--dk-picked); box-shadow: inset 0 0 0 1px var(--dk-lit); --page-muted: #bcc2bd; }
+.dk-rec { font-size: 13px; font-weight: 500; color: var(--dk-pencil); margin-left: 8px; white-space: nowrap; }
+.dk-option.dk-other { align-items: center; }
+.dk-other > input { margin: 0; }
+.dk-other > span { display: flex; align-items: center; gap: 10px; }
+.dk-body .dk-other .dk-other-text { flex: 1; min-width: 0; padding: 4px 9px; margin: -5px -5px -5px 0; }
+/* Under each question. Its comment stays a small link until it is opened or has text. */
+.dk-comment { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 2px 0 8px; }
+.dk-comment button { font: inherit; font-size: 13px; color: var(--page-muted); background: none; border: none; padding: 5px 0; cursor: pointer; }
+.dk-comment button:hover { color: var(--page-text); text-decoration: underline; text-underline-offset: 3px; }
+.dk-comment .dk-use-btn { color: var(--dk-pencil); }
 .dk-comment.dk-open .dk-comment-btn { display: none; }
 .dk-comment:not(.dk-open) .dk-comment-text { display: none; }
-.dk-body textarea.dk-comment-text { margin-top: 0; min-height: 38px; }
-.dk-body .dk-item { background: var(--page-card); border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; }
+.dk-body textarea.dk-comment-text { margin-top: 3px; min-height: 38px; }
+.dk-body .dk-item { background: var(--page-card); border-radius: 5px; padding: 14px 16px; margin-bottom: 8px; }
 .dk-body .dk-item p { margin: 0; }
 
-.dk-foot { flex: none; display: flex; padding: 12px 14px; border-radius: 16px; background: var(--page-card); }
-textarea.dk-note { flex: 1 1 240px; min-height: 44px; resize: vertical; font: inherit; font-size: 14px; border-radius: 12px; padding: 10px 12px;
-  background: var(--page); color: var(--page-text); border: 1px solid color-mix(in srgb, var(--page-muted) 30%, transparent); }
+.dk-foot { flex: none; padding: 12px 0 16px; }
+textarea.dk-note { display: block; width: 100%; height: 38px; min-height: 38px; max-height: 32vh; resize: vertical; }
+/* Grows with the text where the browser can, and is dragged taller elsewhere. */
+@supports (field-sizing: content) { textarea.dk-note { field-sizing: content; height: auto; resize: none; } }
 /* A part tied to an answer can carry its own display, so hiding it has to win over that. */
 .dk-off { display: none !important; }
-.dk-wait { flex: none; margin: 10px 0; padding: 12px 16px; border-radius: 12px; font-size: 14px; line-height: 1.5; background: color-mix(in srgb, var(--partial) 16%, transparent); }
+.dk-wait { flex: none; margin: 10px 0; padding: 11px 13px; border-radius: 5px; font-size: 14px; line-height: 1.45; background: #4a3d1c; color: #f6e7bd; }
 
-.dk-shots { display: flex; flex-wrap: nowrap; gap: 26px; align-items: flex-start; }
-.dk-shot { margin: 0; }
-.dk-shot figcaption { font-size: 13.5px; margin-bottom: 10px; display: flex; gap: 8px; align-items: flex-start; max-width: 420px; min-height: 38px; line-height: 18px; }
-.dk-tagnow, .dk-tagnew { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 7px; text-transform: uppercase; letter-spacing: .04em; flex: none; }
-.dk-tagnow { background: color-mix(in srgb, var(--page-muted) 22%, transparent); color: var(--page-muted); }
-.dk-tagnew { background: var(--hl); color: #1a1200; }
-.dk-shot figcaption span:last-child { color: var(--page-muted); }
+/* ---------- visuals ----------
+   Captions share a row, so the visuals start at the same height. They stay one size while fit() scales the
+   visuals (--dk-caption undoes its zoom) and wrap to the width of their visual. Their minimum width scales with the
+   visuals: a fixed one would take more of the row the smaller fit() makes them, and shrink them further. */
+.dk-shots { display: grid; grid-auto-flow: column; grid-template-rows: auto auto; gap: 0 28px; justify-content: center; }
+.dk-shot { margin: 0; display: grid; grid-row: span 2; grid-template-rows: subgrid; }
+.dk-shots > :not(.dk-shot) { grid-row: span 2; }
+.dk-shot figcaption { zoom: var(--dk-caption, 1); align-self: end; width: 0; min-width: max(100%, 150px / var(--dk-caption, 1)); margin-bottom: 10px; font-size: 14px; line-height: 19px; color: var(--page-muted); text-wrap: pretty; }
+.dk-tagnow, .dk-tagnew { font-weight: 600; margin-right: 7px; color: var(--page-text); }
+.dk-tagnew { color: #ff9cc4; }
 
 /* ---------- change highlight ----------
    .hl is a block wrapper with position: relative for its tag.
@@ -107,94 +155,100 @@ textarea.dk-note { flex: 1 1 240px; min-height: 44px; resize: vertical; font: in
 .hl { position: relative; outline: 2px dashed var(--hl); outline-offset: 3px; border-radius: 12px; }
 .hl.inline { display: inline-block; vertical-align: middle; }
 .hl.abs { position: absolute; z-index: 30; }
-.hl[data-tag]::after { content: attr(data-tag); position: absolute; top: -13px; right: -4px; background: var(--hl); color: #1a1200;
-  font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 8px; z-index: 40; white-space: nowrap; font-family: Helvetica, Arial, sans-serif; }
+.hl[data-tag]::after { content: attr(data-tag); position: absolute; top: -14px; right: -5px; background: var(--hl); color: #fff;
+  font: 600 10.5px/15px system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: 0; padding: 0 5px; border-radius: 3px; z-index: 40; white-space: nowrap; }
 body.dk-nohl .hl { outline: none; } body.dk-nohl .hl::after { display: none; }
 
-.dk-page h1 { font-size: 34px; margin: 0 0 12px; }
-.dk-page .dk-lead { font-size: 16px; line-height: 1.6; max-width: 820px; }
-.dk-toc { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; max-width: 820px; }
-.dk-toc button { font: inherit; text-align: left; display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 14px; border: none;
-  background: var(--page-card); color: var(--page-text); cursor: pointer; font-size: 15.5px; }
-.dk-toc button:hover { outline: 2px solid color-mix(in srgb, var(--page-muted) 30%, transparent); }
-.dk-toc-title { flex: 1; }
-.dk-toc button .dk-state { font-size: 12px; font-weight: 700; width: 92px; text-align: right; text-transform: uppercase; color: var(--page-muted); }
-.dk-state.dk-done { color: var(--done); } .dk-state.dk-partial { color: var(--partial); }
-.dk-summary textarea.dk-note { display: block; width: 100%; max-width: 820px; min-height: 72px; }
-.dk-summary #exportText { width: 100%; height: 34vh; font-family: ui-monospace, monospace; font-size: 13px; border-radius: 14px; padding: 14px;
-  background: var(--page-card); color: var(--page-text); border: 1px solid color-mix(in srgb, var(--page-muted) 30%, transparent); margin-top: 18px; }
-.dk-summary .dk-row { display: flex; gap: 12px; align-items: center; margin-top: 12px; }
-.dk-summary .dk-row span { color: var(--page-muted); font-size: 13px; }
+/* ---------- summary ---------- */
+.dk-summary h1 { font-size: 30px; line-height: 1.2; font-weight: 600; margin: 0 0 6px; }
+.dk-status { margin: 0 0 22px; font-size: 15px; color: var(--page-muted); }
+.dk-status button { font: inherit; color: var(--dk-pencil); background: none; border: none; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.dk-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 56px; align-items: start; }
+.dk-toc button { font: inherit; text-align: left; display: flex; gap: 14px; width: 100%; padding: 13px 10px 14px; margin: 0 -10px; border: none; border-top: 1px solid var(--dk-line);
+  background: none; color: var(--page-text); cursor: pointer; }
+.dk-toc button:hover { background: var(--page-card); }
+.dk-toc button > span:last-child { flex: 1; min-width: 0; }
+.dk-toc-title { display: flex; gap: 12px; justify-content: space-between; font-size: 14px; line-height: 20px; color: var(--page-muted); }
+.dk-toc-title .dk-kind { flex: none; font-size: 13px; }
+.dk-ans { display: block; margin-top: 4px; font-size: 15.5px; line-height: 21px; overflow-wrap: anywhere; }
+.dk-ans + .dk-ans { margin-top: 11px; }
+.dk-ans b { font-weight: 600; }
+.dk-ans i { display: block; font-style: normal; font-size: 13.5px; line-height: 19px; color: var(--page-muted); white-space: pre-line; }
+.dk-ans.dk-open-q { color: var(--page-muted); }
+.dk-ans .dk-rec-text { color: var(--dk-pencil); }
+.dk-send { position: sticky; top: 0; }
+.dk-send .dk-q { margin-top: 0; }
+.dk-send textarea.dk-note { min-height: 84px; }
+.dk-send p { margin: 10px 0 12px; font-size: 14px; line-height: 1.45; color: var(--page-muted); }
+.dk-row { display: flex; gap: 12px; align-items: center; margin-top: 22px; font-size: 14px; color: var(--page-muted); }
+#copyBtn { font-size: 15.5px; padding: 10px 20px; }
+#exportText { display: block; width: 100%; height: 30vh; min-height: 140px; font: 12.5px/1.5 ui-monospace, monospace; border-radius: 5px; padding: 11px; margin-bottom: 14px;
+  background: #141516; color: var(--page-text); border: 1px solid var(--dk-line); resize: vertical; }
 
-.dk-bottom { flex: none; position: relative; height: 56px; padding: 0 12px; display: flex; align-items: center; justify-content: center; gap: 16px;
-  border-top: 1px solid color-mix(in srgb, var(--page-muted) 20%, transparent); background: var(--page); z-index: 50; }
-/* Many dots scroll sideways instead of pushing the buttons off a narrow window. go() keeps the current one in view. */
-.dk-dots { display: flex; gap: 8px; align-items: center; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 2px; position: relative; }
-.dk-dots button { flex: none; }
-.dk-dots button { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; font: inherit; font-size: 11px; font-weight: 700;
-  background: color-mix(in srgb, var(--page-muted) 18%, transparent); color: var(--page-muted); padding: 0; }
-.dk-dots button.dk-on { border-color: var(--page-text); color: var(--page-text); }
-.dk-dots button.dk-done { background: #1fa46333; color: var(--done); } .dk-dots button.dk-partial { background: #e5a50a33; color: var(--partial); }
-.dk-counter { font-size: 13px; color: var(--page-muted); min-width: 120px; text-align: center; }
-.dk-hintkeys { position: fixed; right: 24px; bottom: 18px; font-size: 12.5px; color: var(--page-muted); z-index: 51; }
-.dk-hintkeys kbd { font-family: inherit; font-size: 12px; border: 1px solid color-mix(in srgb, var(--page-muted) 45%, transparent); border-bottom-width: 2px;
-  border-radius: 5px; padding: 0 5px; background: var(--page-card); color: var(--page-text); }
-@media (hover: none) { .dk-hintkeys { display: none; } }
-.dk-error { position: fixed; top: 64px; left: 24px; right: 24px; z-index: 100; margin: 0; padding: 12px 16px; border-radius: 12px;
-  background: #c62b27; color: #fff; font-size: 13px; white-space: pre-wrap; }
+.dk-error { position: fixed; top: 16px; left: 24px; right: 24px; z-index: 100; margin: 0; padding: 12px 16px; border-radius: 5px;
+  background: #b3261e; color: #fff; font-size: 13px; white-space: pre-wrap; }
+
+@media (max-width: 1150px) {
+  .dk-wide { display: none; }
+  .dk-cols { gap: 32px; }
+}
 
 /* ---------- phone ----------
    Text and visuals don't fit side by side below this width (fit() uses the same query). A slide becomes one
    scrolling column: the head, the text, the visuals stacked and shrunk to the width, then the note. */
 @media (max-width: 760px) {
-  .dk-top { height: auto; flex-wrap: wrap; gap: 6px 10px; padding: 8px 16px; }
-  .dk-top h1 { flex: 1 0 100%; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .dk-top label { margin-right: auto; }
-  .dk-top .dk-btn { padding: 5px 12px; font-size: 13px; }
+  body { grid-template: 44px minmax(0, 1fr) 56px / minmax(0, 1fr); }
+  .dk-top { grid-area: 1 / 1; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--dk-line); }
+  .dk-title { padding: 0 12px 0 16px; }
+  .dk-tools { padding: 0 16px 0 0; }
+  .dk-tools .dk-btn { display: none; }
+  .dk-deck { grid-area: 2 / 1; }
+  .dk-bottom { grid-area: 3 / 1; padding: 0 10px; justify-content: space-between; }
+  .dk-bottom .dk-btn { min-width: 52px; height: 40px; }
+  .dk-bottom #nextBtn { min-width: 52px; }
+  .dk-word { display: none; }
+  .dk-mount { width: 34px; height: 28px; }
 
-  .dk-slide.dk-on { display: block; overflow-x: hidden; overflow-y: auto; padding: 14px 16px 16px; }
-  .dk-head { margin-bottom: 12px; }
-  .dk-head h2 { font-size: 17px; }
-  .dk-split { display: block; }
-  .dk-body, .dk-text { display: block; overflow: visible; padding: 0; }
-  .dk-stage { margin-top: 20px; }
-  .dk-shots { flex-direction: column; gap: 20px; }
-  .dk-foot { margin-top: 16px; padding: 10px; }
-  .dk-other span { flex: 1; min-width: 0; }
-  .dk-other .dk-other-text { display: block; width: 100%; margin: 6px 0 0; }
-  .dk-comment-btn { padding: 6px 0; }
-  /* iOS zooms the page in when a field with text under 16px gets focus. */
-  .dk-body :is(input, select, textarea), textarea.dk-note { font-size: 16px; }
+  .dk-slide.dk-on, .dk-slide.dk-two.dk-on { display: block; overflow-x: hidden; overflow-y: auto; padding: 18px 16px; background: none; }
+  .dk-slide :is(.dk-head, .dk-text, .dk-foot) { padding: 0; border: none; }
+  .dk-head h2 { font-size: 20px; }
+  .dk-slide .dk-wait { margin: 14px 0; }
+  .dk-split, .dk-two .dk-split { display: block; }
+  .dk-body, .dk-two .dk-body, .dk-text { display: block; overflow: visible; padding: 0; }
+  .dk-body { margin-top: 16px; }
+  .dk-slide .dk-stage { margin: 20px -16px 0; padding: 20px 16px; background: var(--dk-stage); }
+  .dk-shots { display: flex; flex-direction: column; align-items: flex-start; gap: 24px; }
+  .dk-shot { display: block; }
+  .dk-foot { margin-top: 16px; }
+  .dk-option { padding: 11px 12px; }
+  .dk-comment button { padding: 9px 0; }
+  .dk-two .dk-text { margin-top: 16px; }
+  /* iOS zooms the page in when a field with text under 16px gets focus. !important beats the :not() chain above. */
+  .dk-body :is(input, select, textarea), textarea.dk-note { font-size: 16px !important; }
 
-  .dk-slide.dk-page.dk-on { padding: 20px 16px; }
-  .dk-page h1 { font-size: 26px; }
-  /* The title takes the first line, the kind and state go under it. */
-  .dk-toc button { flex-wrap: wrap; gap: 6px 10px; padding: 10px 12px; font-size: 14.5px; }
-  .dk-toc-title { flex: 1 1 calc(100% - 38px); }
-  .dk-toc-kind { margin-left: 38px; }
-  .dk-toc button .dk-state { width: auto; margin-left: auto; }
-
-  .dk-bottom { gap: 8px; }
-  .dk-counter, .dk-wide, .dk-hintkeys { display: none; }
+  .dk-slide.dk-page.dk-on { padding: 24px 16px; }
+  .dk-summary h1 { font-size: 26px; }
+  .dk-cols { display: block; }
+  .dk-send { position: static; margin-top: 28px; }
 }
+@media (prefers-reduced-motion: reduce) { .dk-option { transition: none; } }
 </style>
 <link rel="stylesheet" href="visuals.css" />
 </head>
 <body>
-<div class="dk-top">
-  <h1 id="deckTitle"></h1>
-  <label><input type="checkbox" id="hlToggle" checked autocomplete="off" /> <span>Highlight<span class="dk-wide"> changes</span></span></label>
-  <button class="dk-btn dk-ghost" id="resetBtn">Reset<span class="dk-wide"> answers</span></button>
-  <button class="dk-btn" id="exportBtn">Export<span class="dk-wide"> answers</span></button>
-</div>
-<div class="dk-deck" id="deck"></div>
-<div class="dk-bottom">
-  <button class="dk-btn dk-ghost" id="prevBtn">←<span class="dk-wide"> Prev</span></button>
+<header class="dk-top">
+  <h1 class="dk-title" id="deckTitle"></h1>
+  <div class="dk-tools">
+    <label><input type="checkbox" id="hlToggle" checked autocomplete="off" /> <span>Highlight<span class="dk-wide"> changes</span></span></label>
+    <button class="dk-btn dk-ghost" id="reviewBtn">Review answers</button>
+  </div>
+</header>
+<main class="dk-deck" id="deck"></main>
+<nav class="dk-bottom" aria-label="Slides">
+  <button class="dk-btn dk-ghost" id="prevBtn" aria-label="Previous slide" title="Left arrow key">←</button>
   <div class="dk-dots" id="dots"></div>
-  <span class="dk-counter" id="counter"></span>
-  <button class="dk-btn dk-ghost" id="nextBtn"><span class="dk-wide">Next </span>→</button>
-</div>
-<div class="dk-hintkeys"><kbd>←</kbd> <kbd>→</kbd> to navigate</div>
+  <button class="dk-btn" id="nextBtn" title="Right arrow key"></button>
+</nav>
 <script>
 // An error in visuals.js, content.js or the deck script stops it before anything renders. This
 // separate script still runs, so the error shows on the page instead of a blank deck. Listening in
@@ -220,7 +274,7 @@ const hl = (tag, html, cls = "", style = "") => {
 // shows only while the answer to layout is grid (for a set: while grid is checked). The same
 // data-when="key=value" on an element inside a shot shows or hides that part.
 const shot = (kind, caption, html, when = null) =>
-  `<figure class="dk-shot" ${when ? `data-when="${Object.entries(when).map(([k, v]) => `${k}=${v}`).join("&")}"` : ""}><figcaption><span class="${kind === "now" ? "dk-tagnow" : "dk-tagnew"}">${kind === "now" ? "Now" : "Proposed"}</span><span>${caption}</span></figcaption>${html}</figure>`;
+  `<figure class="dk-shot" ${when ? `data-when="${Object.entries(when).map(([k, v]) => `${k}=${v}`).join("&")}"` : ""}><figcaption><span class="${kind === "now" ? "dk-tagnow" : "dk-tagnew"}">${kind === "now" ? "Now" : "Proposed"}</span>${caption}</figcaption><div>${html}</div></figure>`;
 </script>
 <script src="visuals.js"></script>
 <script src="content.js"></script>
@@ -240,22 +294,31 @@ for (const { id } of SLIDES) {
   if (ids.has(id)) throw new Error(`Duplicate id "${id}" in content.js`);
   ids.add(id);
 }
-const noteBox = (id) => `<textarea class="dk-note" data-id="${id}" placeholder="Notes"></textarea>`;
+const noteBox = (id, placeholder) => `<textarea class="dk-note" data-id="${id}" rows="1" placeholder="${placeholder}"></textarea>`;
 let html = SLIDES.map((s, i) => `<section class="dk-slide" data-key="${s.id}">
-  <div class="dk-head"><span class="dk-num">${i + 1}</span><h2>${s.title}</h2>${s.kind ? kindBadge(s.kind) : ""}</div>
+  <div class="dk-head"><h2>${s.title}</h2><div class="dk-meta"><span>Slide ${i + 1} of ${SLIDES.length}</span>${s.kind ? kindBadge(s.kind) : ""}</div></div>
   <div class="dk-wait dk-off"></div>
   <div class="dk-body">${s.body}</div>
-  <div class="dk-foot">${noteBox(s.id)}</div>
+  <div class="dk-foot">${noteBox(s.id, "Note on this slide")}</div>
 </section>`).join("");
 html += `<section class="dk-slide dk-page dk-summary" data-key="summary"><h1>Your answers</h1>
-  <div class="dk-toc" id="toc"></div>
-  <div class="dk-q">Anything else?</div>
-  ${noteBox("summary").replace('placeholder="Notes"', 'placeholder="About the deck as a whole: a gap, an option it missed, what to look at next"')}
-  <p class="dk-lead">Copy this and paste it back into the chat. A question you didn't answer shows as undecided, and an answer that differs from the recommendation shows what was recommended.</p>
-  <textarea id="exportText" readonly></textarea>
-  <div class="dk-row"><button class="dk-btn" id="copyBtn">Copy</button><span id="copied"></span></div></section>`;
+  <p class="dk-status" id="status"></p>
+  <div class="dk-cols"><div class="dk-toc" id="toc"></div>
+  <div class="dk-send">
+    <div class="dk-q">Anything else?</div>
+    ${noteBox("summary", "About the deck as a whole: a gap, an option it missed, what to look at next")}
+    <div class="dk-row"><button class="dk-btn" id="copyBtn">Copy answers</button><span id="copied" role="status"></span></div>
+    <p>Then paste them back into the chat. Open questions are marked undecided.</p>
+    <textarea id="exportText" aria-label="Your answers as text" readonly></textarea>
+    <button class="dk-btn dk-ghost" id="resetBtn">Clear all answers</button>
+  </div></div></section>`;
 document.getElementById("deck").innerHTML = html;
 const els = [...document.querySelectorAll(".dk-slide")];
+// The two-column layout is for a body that is one .dk-split and nothing else that shows.
+for (const el of els) {
+  const parts = [...(el.querySelector(".dk-body")?.children ?? [])].filter((part) => !part.matches("script, style"));
+  el.classList.toggle("dk-two", parts.length === 1 && parts[0].matches(".dk-split"));
+}
 const slideEl = (id) => document.querySelector(`.dk-slide[data-key="${id}"]`);
 const pages = [...SLIDES, { id: "summary", title: "Your answers" }];
 // Titles are HTML; the export uses their text.
@@ -393,11 +456,19 @@ function showAll() {
     showWhen(root);
     showWaiting(root);
     for (const key of keysOf(root)) commentOf(root, key)?.parentElement.classList.toggle("dk-off", hidden(groupOf(root, key)));
+    for (const btn of root.querySelectorAll("[data-use]")) btn.classList.toggle("dk-off", same(answersOf(s.id)[btn.dataset.use], recommended[s.id][btn.dataset.use]));
   }
 }
 // Every radio group and checkbox set gets an Other row, so an answer isn't limited to the options offered.
 // Every question then gets a comment after its last control and that control's hints, for what the answer
 // alone doesn't say.
+// Agreeing with the recommendation is one click on a radio. A set with several recommended boxes, or a field whose
+// recommendation would have to be typed, gets a button for it. A custom widget draws its own state, so it can't.
+function takesUseButton(group) {
+  const rec = recommendedOf(group);
+  if (group[0].type === "radio" || group[0].type === "hidden") return false;
+  return isMulti(group) ? rec.length > 1 : group[0].tagName !== "SELECT" && rec !== "";
+}
 const after = (el, markup) => (el.closest("label") ?? el).insertAdjacentHTML("afterend", markup);
 function afterHints(el) {
   let end = el.closest("label") ?? el;
@@ -409,7 +480,7 @@ for (const s of SLIDES) {
   for (const key of keysOf(root)) {
     const group = groupOf(root, key);
     if (group[0].type === "radio" || group[0].type === "checkbox") after(group.at(-1), `<label class="dk-option dk-other"><input type="${group[0].type}" data-answer="${attr(key)}" value="${OTHER}"><span>Other<input type="text" class="dk-other-text" data-other="${attr(key)}" placeholder="Your own answer"></span></label>`);
-    after(afterHints(groupOf(root, key).at(-1)), `<div class="dk-comment"><button type="button" class="dk-comment-btn">+ Comment</button><textarea class="dk-comment-text" data-comment="${attr(key)}" placeholder="Comment on this question"></textarea></div>`);
+    after(afterHints(groupOf(root, key).at(-1)), `<div class="dk-comment"><button type="button" class="dk-comment-btn">+ Comment</button>${takesUseButton(group) ? `<button type="button" class="dk-use-btn" data-use="${attr(key)}">Use recommended</button>` : ""}<textarea class="dk-comment-text" data-comment="${attr(key)}" placeholder="Comment on this question"></textarea></div>`);
   }
 }
 const commentOf = (root, key) => root.querySelector(`.dk-comment-text[data-comment="${CSS.escape(key)}"]`);
@@ -483,7 +554,8 @@ function clearAnswer(root, key) {
   refresh();
 }
 // Answers and notes are saved as they change. A radio or box that was just clicked blurs, so the arrow keys go
-// on moving slides instead of changing it; choosing Other moves to its text instead.
+// on moving slides instead of changing it; one reached with the keyboard keeps its focus. Choosing Other moves
+// to its text instead.
 document.addEventListener("input", onChange);
 document.addEventListener("change", onChange);
 function onChange(e) {
@@ -513,8 +585,17 @@ function onChange(e) {
   }
   if (t.type !== "radio" && t.type !== "checkbox") return;
   if (t.value === OTHER && t.checked) t.closest("label").querySelector(".dk-other-text").focus();
-  else t.blur();
+  else if (!t.matches(":focus-visible")) t.blur();
 }
+document.addEventListener("click", (e) => {
+  const key = e.target.closest("[data-use]")?.dataset.use;
+  if (key === undefined) return;
+  const root = e.target.closest(".dk-slide");
+  const group = groupOf(root, key);
+  applyValue(group, recommended[root.dataset.key][key]);
+  // The same event as the user's own input, so a body script that listens for it hears it too.
+  group[0].dispatchEvent(new Event("input", { bubbles: true }));
+});
 // "+ Comment" opens the question's comment. One left empty folds back into the link.
 document.addEventListener("click", (e) => {
   const box = e.target.closest(".dk-comment-btn")?.parentElement;
@@ -535,32 +616,38 @@ document.addEventListener("click", (e) => {
   t.blur();
 });
 // ---------- export ----------
+// The questions of a slide that apply, for the export and the summary. value and rec are texts, or lists of them
+// for a set; rec is null without a recommendation, and value is undefined while the question is unanswered.
+function entriesOf(s) {
+  const root = slideEl(s.id);
+  return keysOf(root).filter((key) => !hidden(groupOf(root, key))).map((key) => {
+    const group = groupOf(root, key);
+    const rec = recommended[s.id][key];
+    const answer = answersOf(s.id)[key];
+    return {
+      label: (group[0].dataset.label ?? key).replace(/[?:]$/, ""),
+      value: answer === undefined ? undefined : shown(s.id, group, answer),
+      // No radio checked or an empty field in the markup: the question has no recommendation.
+      rec: rec === null || rec === "" ? null : shown(s.id, group, rec),
+      agrees: same(answer, rec),
+      comment: state[s.id]?.comments?.[key]?.trim(),
+    };
+  });
+}
+const listed = (v) => (Array.isArray(v) ? (v.length ? v.join(", ") : "none") : v);
 // Each answered question with its answer, and the recommendation after it when they differ. An unanswered one
 // is UNDECIDED with the recommendation. A question's comment follows its answer.
 function exportText() {
   const lines = [`${DECK.title}: answers`, ""];
   const indent = (text, pad) => text.replace(/\n/g, `\n${pad}`);
-  const list = (v) => (Array.isArray(v) ? (v.length ? v.join(", ") : "none") : v);
   SLIDES.forEach((s, i) => {
-    const root = slideEl(s.id);
     lines.push(`${i + 1}. ${titleOf(i)}`);
     if (waits[s.id]) lines.push(`   NOT DRAWN YET: follows the Other answer on slide ${waits[s.id]}`);
-    for (const key of keysOf(root)) {
-      const group = groupOf(root, key);
-      if (hidden(group)) continue;
-      const label = (group[0].dataset.label ?? key).replace(/[?:]$/, "");
-      const rec = recommended[s.id][key];
-      // No radio checked or an empty field in the markup: the question has no recommendation.
-      const recText = rec === null || rec === "" ? null : list(shown(s.id, group, rec));
-      const mark = (value) => (recText === null || (value !== undefined && same(value, rec)) ? "" : ` (recommended: ${recText})`);
-      if (!(key in answersOf(s.id))) lines.push(`   ${label}: UNDECIDED${mark()}`);
-      else {
-        const value = answersOf(s.id)[key];
-        const now = shown(s.id, group, value);
-        if (Array.isArray(now)) lines.push(`   ${label}:${mark(value)}`, ...(now.length ? now.map((v) => `     - ${v}`) : ["     (none)"]));
-        else lines.push(`   ${label}: ${indent(now, "     ")}${mark(value)}`);
-      }
-      const comment = state[s.id]?.comments?.[key]?.trim();
+    for (const { label, value, rec, agrees, comment } of entriesOf(s)) {
+      const mark = rec === null || agrees ? "" : ` (recommended: ${listed(rec)})`;
+      if (value === undefined) lines.push(`   ${label}: UNDECIDED${mark}`);
+      else if (Array.isArray(value)) lines.push(`   ${label}:${mark}`, ...(value.length ? value.map((v) => `     - ${v}`) : ["     (none)"]));
+      else lines.push(`   ${label}: ${indent(value, "     ")}${mark}`);
       if (comment) lines.push(`     Comment: ${indent(comment, "              ")}`);
     }
     const note = state[s.id]?.note?.trim();
@@ -570,30 +657,62 @@ function exportText() {
   if (other) lines.push("", "Anything else:", `   ${indent(other, "   ")}`);
   return lines.join("\n");
 }
+function entryHtml({ label, value, rec, agrees, comment }, alone) {
+  const name = alone ? "" : `<i>${attr(label)}</i>`;
+  const said = comment ? `<i>Comment: ${attr(comment)}</i>` : "";
+  if (value === undefined) return `<span class="dk-ans dk-open-q">${name}Not answered yet${rec === null ? "" : `<i class="dk-rec-text">Recommended: ${attr(listed(rec))}</i>`}${said}</span>`;
+  return `<span class="dk-ans">${name}<b>${attr(listed(value))}</b>${rec === null || agrees ? "" : `<i>Instead of the recommended: ${attr(listed(rec))}</i>`}${said}</span>`;
+}
 function renderSummary() {
-  if (pages[current].id === "summary") document.getElementById("exportText").value = exportText();
+  if (pages[current].id !== "summary") return;
+  document.getElementById("exportText").value = exportText();
+  document.getElementById("toc").innerHTML = SLIDES.map((s, i) => {
+    const entries = entriesOf(s);
+    const note = state[s.id]?.note?.trim();
+    return `<button data-toc="${i + 1}">${mount("span", i)}<span><span class="dk-toc-title"><span>${s.title}</span>${s.kind ? kindBadge(s.kind) : ""}</span>${
+      waits[s.id] ? `<span class="dk-ans dk-open-q">Waits for your own answer on slide ${waits[s.id]}</span>` : entries.map((entry) => entryHtml(entry, entries.length === 1)).join("")}${
+      note ? `<span class="dk-ans"><i>Note: ${attr(note)}</i></span>` : ""}</span></button>`;
+  }).join("");
+  const all = SLIDES.map(progress);
+  const total = all.reduce((sum, p) => sum + p.total, 0);
+  const done = all.reduce((sum, p) => sum + p.done, 0);
+  const open = all.findIndex((p) => p.done < p.total);
+  const waiting = Object.keys(waits).length;
+  document.getElementById("status").innerHTML = done === total ? (waiting ? `Every question you can answer now is answered. ${waiting === 1 ? "1 slide waits" : `${waiting} slides wait`} for your own answers and can be redrawn once you send them.` : "Every question is answered.")
+    : `${done} of ${total} questions answered. <button data-toc="${open + 1}">Go to the first open one</button>`;
 }
 // ---------- navigation ----------
 // #N in the URL, the dots' data-go and the list's data-toc all count slides from 1, like the slide numbers.
 const fromHash = () => (parseInt(location.hash.slice(1), 10) || 1) - 1;
 let current = Math.min(Math.max(fromHash(), 0), els.length - 1);
 
-// How far a slide is answered, for its dot and its line in the list. Questions that data-when hides don't count.
+// How many of a slide's questions are answered. Questions that data-when hides don't count.
 function progress(p) {
   const root = slideEl(p.id);
   const keys = keysOf(root).filter((key) => !hidden(groupOf(root, key)));
-  const done = keys.filter((key) => key in answersOf(p.id)).length;
-  if (!keys.length) return { cls: "", text: waits[p.id] ? "on hold" : "" };
-  return { cls: done === keys.length ? "dk-done" : done ? "dk-partial" : "", text: done === keys.length ? "answered" : `${done} of ${keys.length}` };
+  return { total: keys.length, done: keys.filter((key) => key in answersOf(p.id)).length };
+}
+const isDone = ({ total, done }) => total > 0 && done === total;
+// A slide's mount: a button in the strip, a mark in the summary's list.
+function mount(tag, i, cls = "", attrs = "") {
+  const p = progress(pages[i]);
+  const lit = isDone(p) ? "dk-done" : p.done ? "dk-partial" : "";
+  return `<${tag} class="dk-mount ${lit} ${cls}" ${p.done ? `style="--dk-part:${(100 * p.done) / p.total}%"` : ""} ${attrs}>${i === SLIDES.length ? "✓" : i + 1}</${tag}>`;
 }
 
 function renderNav() {
-  document.getElementById("dots").innerHTML = pages.map((p, i) =>
-    `<button class="${i === current ? "dk-on" : ""} ${progress(p).cls}" data-go="${i + 1}" title="${attr(p.title)}">${i === pages.length - 1 ? "✓" : i + 1}</button>`).join("");
-  document.getElementById("toc").innerHTML = SLIDES.map((s, i) => {
-    const { cls, text } = progress(s);
-    return `<button data-toc="${i + 1}"><span class="dk-num">${i + 1}</span><span class="dk-toc-title">${s.title}</span>${s.kind ? `<span class="dk-toc-kind">${kindBadge(s.kind)}</span>` : ""}<span class="dk-state ${cls}">${text}</span></button>`;
+  document.getElementById("dots").innerHTML = pages.map((p, i) => {
+    const title = i < SLIDES.length ? titleOf(i) : p.title;
+    const { total, done } = progress(p);
+    const label = total ? `${i + 1}. ${title}, ${done} of ${total} answered` : title;
+    return mount("button", i, i === current ? "dk-on" : "", `data-go="${i + 1}" title="${attr(title)}" aria-label="${attr(label)}"${i === current ? ' aria-current="true"' : ""}`);
   }).join("");
+  // Next lights up once this slide has nothing left to answer.
+  const next = document.getElementById("nextBtn");
+  next.innerHTML = `<span class="dk-word">${current === SLIDES.length - 1 ? "Review" : "Next"} </span>→`;
+  next.setAttribute("aria-label", current === SLIDES.length - 1 ? "Review answers" : "Next slide");
+  const { total, done } = progress(pages[current]);
+  next.classList.toggle("dk-ghost", done < total || current === SLIDES.length);
 }
 
 // Scale the visuals so everything in a stage fits without scrolling. Small visuals grow too, up to
@@ -603,12 +722,21 @@ const MAX_ZOOM = 1.4;
 const PHONE = matchMedia("(max-width: 760px)");
 function fit() {
   for (const shots of els[current].querySelectorAll(".dk-shots")) {
-    shots.style.zoom = 1;
     const stage = shots.closest(".dk-stage");
     if (!stage) continue;
-    const box = stage.getBoundingClientRect();
-    const across = (box.width - 8) / shots.scrollWidth;
-    shots.style.zoom = PHONE.matches ? Math.min(1, across) : Math.min(MAX_ZOOM, across, (box.height - 8) / shots.scrollHeight);
+    const css = getComputedStyle(stage);
+    const width = stage.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - 4;
+    const height = stage.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom) - 4;
+    // Captions keep their size, so the space they take depends on the scale: a few passes settle it.
+    let zoom = 1;
+    shots.style.zoom = 1;
+    for (let pass = 0; pass < 4; pass++) {
+      shots.style.setProperty("--dk-caption", 1 / zoom);
+      const across = width / shots.scrollWidth;
+      zoom = PHONE.matches ? Math.min(1, across) : Math.min(MAX_ZOOM, across, height / shots.scrollHeight);
+    }
+    shots.style.setProperty("--dk-caption", 1 / zoom);
+    shots.style.zoom = zoom;
   }
 }
 
@@ -616,9 +744,9 @@ function go(i) {
   current = Math.min(Math.max(i, 0), els.length - 1);
   els.forEach((el, j) => el.classList.toggle("dk-on", j === current));
   history.replaceState(null, "", `#${current + 1}`);
-  document.getElementById("counter").textContent = `${current + 1} / ${els.length}`;
   document.getElementById("prevBtn").disabled = current === 0;
   document.getElementById("nextBtn").disabled = current === els.length - 1;
+  document.getElementById("reviewBtn").disabled = current === els.length - 1;
   document.getElementById("copied").textContent = "";
   renderSummary();
   renderNav();
@@ -667,14 +795,14 @@ document.fonts.ready.then(fit);
 
 document.getElementById("prevBtn").onclick = () => go(current - 1);
 document.getElementById("nextBtn").onclick = () => go(current + 1);
-document.getElementById("exportBtn").onclick = () => go(els.length - 1);
+document.getElementById("reviewBtn").onclick = () => go(els.length - 1);
 document.getElementById("copyBtn").onclick = async () => {
   const t = document.getElementById("exportText");
   try { await navigator.clipboard.writeText(t.value); document.getElementById("copied").textContent = "Copied"; }
   catch { t.select(); document.getElementById("copied").textContent = "Press Ctrl+C to copy the selection"; }
 };
-document.getElementById("resetBtn").onclick = () => { if (confirm("Clear all answers?")) { localStorage.removeItem(KEY); location.reload(); } };
-// The highlight setting is kept apart from the answers, so "Reset answers" leaves it as it is.
+document.getElementById("resetBtn").onclick = () => { if (confirm("Clear all answers, comments and notes?")) { localStorage.removeItem(KEY); location.reload(); } };
+// The highlight setting is kept apart from the answers, so "Clear all answers" leaves it as it is.
 const HL_KEY = `${KEY}:highlight`;
 const setHighlight = (on) => { document.getElementById("hlToggle").checked = on; document.body.classList.toggle("dk-nohl", !on); };
 setHighlight(localStorage.getItem(HL_KEY) !== "off");
