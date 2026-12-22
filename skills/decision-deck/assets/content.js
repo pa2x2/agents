@@ -1,5 +1,6 @@
 // The deck content: DECK (title, storage key, badge kinds) and SLIDES, one per decision in the order to
 // decide them, each with at least one question. shot() and hl() come from index.html, and the helpers in visuals.js are available too.
+// independent names the earlier answers that change nothing on a slide, and why; a slide follows all the others.
 // The markup a body uses for answers is described in SKILL.md.
 const DECK = {
   title: "Project — decisions",
@@ -8,6 +9,10 @@ const DECK = {
   // Hue (0-360) per kind, used for the badge colour.
   kinds: { fix: { label: "Fix", hue: 3 }, change: { label: "Change", hue: 215 } },
 };
+
+// The details chosen on the "row" slide. Every slide that draws the row uses this, so each follows that answer.
+const rowDetails = (draw = (html) => html) => [["status", "In progress"], ["owner", "Ada"], ["updated", "2 hours ago"]]
+  .map(([value, text]) => `<div class="v-row" data-when="row.cols=${value}">${draw(text)}</div>`).join("");
 
 const SLIDES = [
 {
@@ -30,6 +35,7 @@ const SLIDES = [
 },
 {
   id: "retry", kind: "change", title: "Example: retries move out of the request handler",
+  independent: { save: "The request path is the same however the editor confirms a save." },
   body: `<div class="dk-split">
     <div class="dk-text">
       <h3>Problem</h3><ul><li>While the upstream API is slow, the handler retries it and keeps the client's request open.</li></ul>
@@ -47,6 +53,7 @@ const SLIDES = [
 },
 {
   id: "row", kind: "change", title: "Example: the row shows the details you keep",
+  independent: { "*": "The list has no save button and makes no upstream calls." },
   body: `<div class="dk-split">
     <div class="dk-text">
       <div class="dk-q">Which details should the row show?</div>
@@ -77,15 +84,28 @@ const SLIDES = [
     <div class="dk-stage"><div class="dk-shots">
       ${shot("now", "Current row", `<div class="v-card"><div class="v-row">Title</div></div>`)}
       ${shot("new", "Details you keep, on the row", `<div class="v-card"><div class="v-row">Title</div>
-        <div class="v-row" data-when="cols=status">${hl("new", "In progress", "inline", "border-radius:4px")}</div>
-        <div class="v-row" data-when="cols=owner">${hl("new", "Ada", "inline", "border-radius:4px")}</div>
-        <div class="v-row" data-when="cols=updated">${hl("new", "2 hours ago", "inline", "border-radius:4px")}</div>
+        ${rowDetails((text) => hl("new", text, "inline", "border-radius:4px"))}
         <div style="padding:16px"><span class="v-btn">Open</span></div></div>`)}
     </div></div>
   </div>`,
 },
 {
+  id: "phone", kind: "change", title: "Example: the row's action on a phone",
+  independent: { save: "The list has no save button.", retry: "The list makes no upstream calls." },
+  body: `<div class="dk-split">
+    <div class="dk-text">
+      <div class="dk-q">Where does the action go on a phone?</div>
+      <label class="dk-option"><input type="radio" data-answer="action" data-label="Where does the action go on a phone?" value="tap" checked><span>Pressing the row opens it<i>No button, so the row is shorter.</i></span></label>
+      <label class="dk-option"><input type="radio" data-answer="action" value="button"><span>A button on the row</span></label>
+    </div>
+    <div class="dk-stage"><div class="dk-shots">
+      ${shot("new", "Phone", `<div class="v-card" style="width:260px"><div class="v-row">Title</div>${rowDetails()}<div style="padding:16px" data-when="action=button">${hl("new", `<span class="v-btn">Open</span>`, "inline", "border-radius:6px")}</div></div>`)}
+    </div></div>
+  </div>`,
+},
+{
   id: "small", title: "Small fixes",
+  independent: { "*": "Neither fix touches the screens above." },
   body: `<div class="dk-q">Which fixes should I make?</div>
     <label class="dk-option"><input type="checkbox" data-answer="fixes" data-label="Which fixes should I make?" data-option="Fix the typo in the empty state" value="typo" checked><span>Fix the typo in the empty state<i>“Nothign” → “Nothing” (src/screens/List.tsx)</i></span></label>
     <label class="dk-option"><input type="checkbox" data-answer="fixes" data-option="Show the unsaved-changes warning on close" value="close-warning" checked><span>Show the unsaved-changes warning on close<i>It's only shown on back navigation today. (src/screens/Editor.tsx)</i></span></label>`,
