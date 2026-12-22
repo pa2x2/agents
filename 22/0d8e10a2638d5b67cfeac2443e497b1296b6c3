@@ -1,0 +1,25 @@
+skills/decision-deck/SKILL.md
+  s_4521c91faec4ed::t_20cfcc8a3d82d9 30,36,44,46,63,73
+skills/decision-deck/assets/deck.html
+  s_4521c91faec4ed::t_cf27b01de2e5ed 7,10-12,15-16,21-25,27-37,39-50,52-66,68-74,77-83,87-88,90,93-107,109-121,124-125,128-131,134,136-145,158-159,162-189,191-194,200-210,212-227,229-232,234,239-248,250-251,277,297,299,302,305-314,317-321,459,465-471,483,557-558,588,590-598,619-637,646-650,660-665,667-682,689,693-700,704-708,710-715,727-739,749,798,804-805
+skills/decision-deck/assets/visuals.css
+  s_4521c91faec4ed::t_d4354068e7d8c3 14
+skills/decision-deck/scripts/render.mjs
+  s_4521c91faec4ed::t_eeec233edbab5a 186
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "220d8e10a2638d5b67cfeac2443e497b1296b6c3",
+  "prompts": {},
+  "sessions": {
+    "s_4521c91faec4ed": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "40f45895-d2a8-4eef-ace0-0789816a604a",
+        "model": "unknown"
+      },
+      "human_author": "Kiryl Kvit <kiryl.kvit@gmail.com>"
+    }
+  }
+}
