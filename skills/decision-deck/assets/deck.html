@@ -180,10 +180,16 @@ body.dk-nohl .hl { outline: none; } body.dk-nohl .hl::after { display: none; }
 .dk-send .dk-q { margin-top: 0; }
 .dk-send textarea.dk-note { min-height: 84px; }
 .dk-send p { margin: 10px 0 12px; font-size: 14px; line-height: 1.45; color: var(--page-muted); }
-.dk-row { display: flex; gap: 12px; align-items: center; margin-top: 22px; font-size: 14px; color: var(--page-muted); }
+.dk-row { margin-top: 22px; }
 #copyBtn { font-size: 15.5px; padding: 10px 20px; }
 #exportText { display: block; width: 100%; height: 30vh; min-height: 140px; font: 12.5px/1.5 ui-monospace, monospace; border-radius: 5px; padding: 11px; margin-bottom: 14px;
   background: #141516; color: var(--page-text); border: 1px solid var(--dk-line); resize: vertical; }
+
+/* Floats above the bar: on a phone the copy button is below the whole list of answers. */
+.dk-toast { position: fixed; bottom: 72px; left: 50%; translate: -50% 0; z-index: 90; width: max-content; max-width: calc(100% - 32px); padding: 11px 18px; border-radius: 5px;
+  font-size: 14.5px; line-height: 20px; font-weight: 500; background: var(--dk-lit); color: var(--dk-ink); box-shadow: 0 6px 24px rgb(0 0 0 / .45); }
+.dk-toast.dk-failed { background: #4a3d1c; color: #f6e7bd; }
+.dk-toast:empty { opacity: 0; pointer-events: none; }
 
 .dk-error { position: fixed; top: 16px; left: 24px; right: 24px; z-index: 100; margin: 0; padding: 12px 16px; border-radius: 5px;
   background: #b3261e; color: #fff; font-size: 13px; white-space: pre-wrap; }
@@ -249,6 +255,7 @@ body.dk-nohl .hl { outline: none; } body.dk-nohl .hl::after { display: none; }
   <div class="dk-dots" id="dots"></div>
   <button class="dk-btn" id="nextBtn" title="Right arrow key"></button>
 </nav>
+<div class="dk-toast" id="toast" role="status"></div>
 <script>
 // An error in visuals.js, content.js or the deck script stops it before anything renders. This
 // separate script still runs, so the error shows on the page instead of a blank deck. Listening in
@@ -307,7 +314,7 @@ html += `<section class="dk-slide dk-page dk-summary" data-key="summary"><h1>You
   <div class="dk-send">
     <div class="dk-q">Anything else?</div>
     ${noteBox("summary", "About the deck as a whole: a gap, an option it missed, what to look at next")}
-    <div class="dk-row"><button class="dk-btn" id="copyBtn">Copy answers</button><span id="copied" role="status"></span></div>
+    <div class="dk-row"><button class="dk-btn" id="copyBtn">Copy answers</button></div>
     <p>Then paste them back into the chat. Open questions are marked undecided.</p>
     <textarea id="exportText" aria-label="Your answers as text" readonly></textarea>
     <button class="dk-btn dk-ghost" id="resetBtn">Clear all answers</button>
@@ -582,6 +589,7 @@ function onChange(e) {
     (state[t.dataset.id] ??= {}).note = t.value;
     save();
     renderSummary();
+    if (t.dataset.id === "summary" && e.type === "input") copySoon();
   }
   if (t.type !== "radio" && t.type !== "checkbox") return;
   if (t.value === OTHER && t.checked) t.closest("label").querySelector(".dk-other-text").focus();
@@ -681,6 +689,38 @@ function renderSummary() {
   document.getElementById("status").innerHTML = done === total ? (waiting ? `Every question you can answer now is answered. ${waiting === 1 ? "1 slide waits" : `${waiting} slides wait`} for your own answers and can be redrawn once you send them.` : "Every question is answered.")
     : `${done} of ${total} questions answered. <button data-toc="${open + 1}">Go to the first open one</button>`;
 }
+// ---------- copying ----------
+// Reaching the summary copies the answers, and so does a pause in typing the note there, which the first copy lacks.
+let copyTimer, toastTimer;
+// A failure stays until the next copy or slide, as the user has to act on it.
+function toast(text, failed = false) {
+  clearTimeout(toastTimer);
+  const el = document.getElementById("toast");
+  el.textContent = text;
+  el.classList.toggle("dk-failed", failed);
+  if (text && !failed) toastTimer = setTimeout(() => toast(""), 4000);
+}
+// Browsers copy only right after a click, tap or key press, and a swipe is none of these. When one refuses, the next
+// click or tap anywhere tries again. Selecting the text instead is left to the button: here it would take the focus
+// from the note or the arrow keys.
+async function copyAnswers() {
+  clearTimeout(copyTimer);
+  document.removeEventListener("pointerup", copyAnswers);
+  try {
+    await navigator.clipboard.writeText(document.getElementById("exportText").value);
+    toast("Answers copied. Paste them into the chat.");
+    return true;
+  } catch {
+    document.addEventListener("pointerup", copyAnswers);
+    toast("Click or tap anywhere to copy your answers", true);
+    return false;
+  }
+}
+function copySoon() {
+  clearTimeout(copyTimer);
+  toast("");
+  copyTimer = setTimeout(copyAnswers, 500);
+}
 // ---------- navigation ----------
 // #N in the URL, the dots' data-go and the list's data-toc all count slides from 1, like the slide numbers.
 const fromHash = () => (parseInt(location.hash.slice(1), 10) || 1) - 1;
@@ -741,19 +781,27 @@ function fit() {
 }
 
 function go(i) {
+  const from = current;
   current = Math.min(Math.max(i, 0), els.length - 1);
   els.forEach((el, j) => el.classList.toggle("dk-on", j === current));
   history.replaceState(null, "", `#${current + 1}`);
   document.getElementById("prevBtn").disabled = current === 0;
   document.getElementById("nextBtn").disabled = current === els.length - 1;
   document.getElementById("reviewBtn").disabled = current === els.length - 1;
-  document.getElementById("copied").textContent = "";
+  // Staying put, as with a swipe past the last slide, keeps a notice and the copy it waits for.
+  if (current !== from) {
+    clearTimeout(copyTimer);
+    document.removeEventListener("pointerup", copyAnswers);
+    toast("");
+  }
   renderSummary();
   renderNav();
   const dots = document.getElementById("dots");
   const dot = dots.querySelector(".dk-on");
   dots.scrollLeft = dot.offsetLeft - (dots.clientWidth - dot.offsetWidth) / 2;
   fit();
+  // Not when the page loads on the summary: the user did nothing there to expect a new clipboard.
+  if (current !== from && pages[current].id === "summary") copyAnswers();
 }
 
 // The contents list uses data-toc, so [data-go="N"] matches exactly one element: the dot.
@@ -797,9 +845,9 @@ document.getElementById("prevBtn").onclick = () => go(current - 1);
 document.getElementById("nextBtn").onclick = () => go(current + 1);
 document.getElementById("reviewBtn").onclick = () => go(els.length - 1);
 document.getElementById("copyBtn").onclick = async () => {
-  const t = document.getElementById("exportText");
-  try { await navigator.clipboard.writeText(t.value); document.getElementById("copied").textContent = "Copied"; }
-  catch { t.select(); document.getElementById("copied").textContent = "Press Ctrl+C to copy the selection"; }
+  if (await copyAnswers()) return;
+  document.getElementById("exportText").select();
+  toast("Press Ctrl+C to copy the selection", true);
 };
 document.getElementById("resetBtn").onclick = () => { if (confirm("Clear all answers, comments and notes?")) { localStorage.removeItem(KEY); location.reload(); } };
 // The highlight setting is kept apart from the answers, so "Clear all answers" leaves it as it is.
