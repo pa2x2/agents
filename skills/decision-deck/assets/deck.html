@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<!-- resizes-content: an on-screen keyboard shrinks the deck instead of covering the note being typed. -->
-<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+<!-- resizes-content: an on-screen keyboard shrinks the deck instead of covering the note being typed.
+     viewport-fit=cover: without it the safe-area insets that body pads by are 0. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23343537'/><rect x='4' y='6.5' width='24' height='19' rx='2.5' fill='%23eef3ea'/><path d='M10.5 16.2l3.8 3.7 7.4-7.6' fill='none' stroke='%23dc1f72' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
 <title>Decisions</title>
 <style>
@@ -18,8 +19,9 @@
 
 * { box-sizing: border-box; }
 html, body { height: 100%; }
-/* The slides above one bar. dvh follows a phone's browser bars as they show and hide. */
-body { margin: 0; overflow: hidden; background: var(--page); color: var(--page-text); height: 100dvh;
+/* The slides above one bar. dvh follows a phone's browser bars as they show and hide. The padding keeps the deck
+   clear of a phone's gesture bar and notch. */
+body { margin: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overflow: hidden; background: var(--page); color: var(--page-text); height: 100dvh;
   display: grid; grid-template: minmax(0, 1fr) 56px / minmax(120px, 1fr) minmax(0, auto) minmax(max-content, 1fr);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
 :focus-visible { outline: 2px solid var(--dk-pencil); outline-offset: 2px; }
@@ -164,7 +166,7 @@ body.dk-nohl .hl { outline: none; } body.dk-nohl .hl::after { display: none; }
 .dk-status { margin: 0 0 22px; font-size: 15px; color: var(--page-muted); }
 .dk-status button { font: inherit; color: var(--dk-pencil); background: none; border: none; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .dk-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 56px; align-items: start; }
-.dk-toc button { font: inherit; text-align: left; display: flex; gap: 14px; width: 100%; padding: 13px 10px 14px; margin: 0 -10px; border: none; border-top: 1px solid var(--dk-line);
+.dk-toc button { font: inherit; text-align: left; display: flex; gap: 14px; width: calc(100% + 20px); padding: 13px 10px 14px; margin: 0 -10px; border: none; border-top: 1px solid var(--dk-line);
   background: none; color: var(--page-text); cursor: pointer; }
 .dk-toc button:hover { background: var(--page-card); }
 .dk-toc button > span:last-child { flex: 1; min-width: 0; }
@@ -186,7 +188,7 @@ body.dk-nohl .hl { outline: none; } body.dk-nohl .hl::after { display: none; }
   background: #141516; color: var(--page-text); border: 1px solid var(--dk-line); resize: vertical; }
 
 /* Floats above the bar: on a phone the copy button is below the whole list of answers. */
-.dk-toast { position: fixed; bottom: 72px; left: 50%; translate: -50% 0; z-index: 90; width: max-content; max-width: calc(100% - 32px); padding: 11px 18px; border-radius: 5px;
+.dk-toast { position: fixed; bottom: calc(72px + env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; z-index: 90; width: max-content; max-width: calc(100% - 32px); padding: 11px 18px; border-radius: 5px;
   font-size: 14.5px; line-height: 20px; font-weight: 500; background: var(--dk-lit); color: var(--dk-ink); box-shadow: 0 6px 24px rgb(0 0 0 / .45); }
 .dk-toast.dk-failed { background: #4a3d1c; color: #f6e7bd; }
 .dk-toast:empty { opacity: 0; pointer-events: none; }
